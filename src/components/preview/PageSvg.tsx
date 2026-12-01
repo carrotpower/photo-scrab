@@ -1,0 +1,151 @@
+import { memo } from 'react'
+import { pageNumberBox, titleBox, type Box, type LayoutMetrics, type Page } from '@/lib/layout'
+import { formatCaptured } from '@/lib/model/format'
+import { underlineYs } from '@/lib/pdf/draw'
+import { COMMENT_INSET, COMMENT_PT, DATE_PT, PAGE_NUMBER_PT, TITLE_PT } from '@/lib/pdf/render'
+import { fitLines, fitSingleLine, PT_PER_MM, type TextMeasurer } from '@/lib/text/measure'
+
+export interface PreviewPhoto {
+  thumbUrl: string
+  capturedAt: string | null
+  comment: string
+}
+
+interface Props {
+  page: Page
+  pageCount: number
+  title: string
+  photos: Record<string, PreviewPhoto>
+  metrics: LayoutMetrics
+  measurer: TextMeasurer | null
+  selectedId?: string | null
+  onPhotoClick?(id: string): void
+}
+
+const INK = '#222222'
+const MUTED = '#777777'
+const RULE = '#c8c8c8'
+const RULE_W = 0.3 / PT_PER_MM // 0.3pt in mm
+const pt = (p: number) => p / PT_PER_MM // font-size in mm (viewBox units)
+
+/**
+ * One album page drawn in millimetres (viewBox 210×297) from the same layout the
+ * PDF uses, so what you see is what prints.
+ */
+export const PageSvg = memo(function PageSvg({
+  page,
+  pageCount,
+  title,
+  photos,
+  metrics: m,
+  measurer,
+  selectedId,
+  onPhotoClick,
+}: Props) {
+  const tBox = titleBox(m)
+  const nBox = pageNumberBox(m)
+  const titleSize = title.trim() === '' ? null : (measurer ? fitSingleLine(title, tBox.w, TITLE_PT.max, TITLE_PT.min, measurer) : TITLE_PT.max) ?? TITLE_PT.min
+
+  return (
+    <svg
+      viewBox={`0 0 ${m.pageW} ${m.pageH}`}
+      className="paper block h-auto w-full select-none"
+      role="img"
+      aria-label={`${page.index + 1}쪽`}
+      style={{ fontFamily: 'Pretendard, sans-serif' }}
+    >
+      <rect x={0} y={0} width={m.pageW} height={m.pageH} fill="#ffffff" />
+
+      {titleSize === null ? (
+        <line x1={tBox.x} y1={tBox.y + tBox.h - 1} x2={tBox.x + tBox.w} y2={tBox.y + tBox.h - 1} stroke={RULE} strokeWidth={RULE_W} />
+      ) : (
+        <text x={tBox.x} y={tBox.y + tBox.h / 2} fontSize={pt(titleSize)} fill={INK} dominantBaseline="central">
+          {title}
+        </text>
+      )}
+      <text x={nBox.x + nBox.w} y={nBox.y + nBox.h / 2} fontSize={pt(PAGE_NUMBER_PT)} fill={MUTED} textAnchor="end" dominantBaseline="central">
+        {page.index + 1}/{pageCount}
+      </text>
+
+      {page.photos.map((placed) => {
+        const photo = photos[placed.id]
+        const date = formatCaptured(photo?.capturedAt ?? null)
+        const selected = selectedId === placed.id
+        return (
+          <g
+            key={placed.id}
+            onClick={onPhotoClick ? () => onPhotoClick(placed.id) : undefined}
+            style={{ cursor: onPhotoClick ? 'pointer' : undefined }}
+          >
+            {photo ? (
+              <image
+                href={photo.thumbUrl}
+                x={placed.photo.x}
+                y={placed.photo.y}
+                width={placed.photo.w}
+                height={placed.photo.h}
+                preserveAspectRatio="xMidYMid meet"
+              />
+            ) : (
+              <rect {...placed.photo} fill="#eeeeee" />
+            )}
+            {selected && (
+              <rect
+                x={placed.photo.x - 1}
+                y={placed.photo.y - 1}
+                width={placed.photo.w + 2}
+                height={placed.photo.h + 2}
+                fill="none"
+                stroke="var(--accent-green)"
+                strokeWidth={0.8}
+              />
+            )}
+            {date && (
+              <text x={placed.dateBox.x} y={placed.dateBox.y + placed.dateBox.h - 0.8} fontSize={pt(DATE_PT)} fill={MUTED}>
+                {date}
+              </text>
+            )}
+            <CommentArea box={placed.commentBox} lines={placed.commentLines} comment={photo?.comment ?? ''} measurer={measurer} />
+          </g>
+        )
+      })}
+    </svg>
+  )
+})
+
+function CommentArea({
+  box,
+  lines,
+  comment,
+  measurer,
+}: {
+  box: Box
+  lines: number
+  comment: string
+  measurer: TextMeasurer | null
+}) {
+  const ys = underlineYs(box, lines)
+  if (comment.trim() === '') {
+    return (
+      <>
+        {ys.map((y, i) => (
+          <line key={i} x1={box.x} y1={y} x2={box.x + box.w} y2={y} stroke={RULE} strokeWidth={RULE_W} />
+        ))}
+      </>
+    )
+  }
+  const fitted =
+    (measurer ? fitLines(comment, box.w - 2 * COMMENT_INSET, lines, COMMENT_PT.max, COMMENT_PT.min, measurer) : null) ??
+    { sizePt: measurer ? COMMENT_PT.min : COMMENT_PT.max, lines: comment.split('\n').slice(0, lines) }
+  return (
+    <>
+      {fitted.lines.map((line, i) =>
+        i < ys.length ? (
+          <text key={i} x={box.x + COMMENT_INSET} y={ys[i] - 1} fontSize={pt(fitted.sizePt)} fill={INK}>
+            {line}
+          </text>
+        ) : null,
+      )}
+    </>
+  )
+}

@@ -1,16 +1,92 @@
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeftIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/common/EmptyState'
+import { PagePreviewList } from '@/components/preview/PagePreviewList'
+import type { PreviewPhoto } from '@/components/preview/PageSvg'
+import { loadMeasurer } from '@/lib/font'
+import { metricsFor } from '@/lib/layout'
+import type { TextMeasurer } from '@/lib/text/measure'
+import { selectPages, useEditorStore } from '@/state/editorStore'
+import { PhotoStrip } from './PhotoStrip'
+import { TopBar } from './TopBar'
 
-/** Placeholder until Task 11 fills in the editor. */
 export function EditorPage() {
   const { id } = useParams()
+  const album = useEditorStore((s) => s.album)
+  const photos = useEditorStore((s) => s.photos)
+  const thumbUrls = useEditorStore((s) => s.thumbUrls)
+  const loading = useEditorStore((s) => s.loading)
+  const pages = useEditorStore(selectPages)
+  const { load, unload, setTitle, setPreset, reorder } = useEditorStore.getState()
+  const [measurer, setMeasurer] = useState<TextMeasurer | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (id) void load(id)
+    return () => unload()
+  }, [id, load, unload])
+
+  useEffect(() => {
+    loadMeasurer().then(setMeasurer).catch(() => setMeasurer(null))
+  }, [])
+
+  const previewPhotos = useMemo(() => {
+    const out: Record<string, PreviewPhoto> = {}
+    for (const p of photos) out[p.id] = { thumbUrl: thumbUrls[p.id] ?? '', capturedAt: p.capturedAt, comment: p.comment }
+    return out
+  }, [photos, thumbUrls])
+
+  if (!loading && !album) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 pt-16">
+        <EmptyState
+          title="앨범을 찾을 수 없어요"
+          description="삭제됐거나 다른 기기에서 만든 앨범일 수 있어요."
+          action={
+            <Button nativeButton={false} render={<Link to="/" />}>
+              앨범 목록으로
+            </Button>
+          }
+        />
+      </main>
+    )
+  }
+  if (!album) return null
+
+  const metrics = metricsFor(album.sizePreset)
+
   return (
-    <main className="mx-auto max-w-6xl px-4 pt-8 sm:px-8">
-      <Button variant="ghost" nativeButton={false} render={<Link to="/" />}>
-        <ArrowLeftIcon data-icon="inline-start" /> 앨범 목록
-      </Button>
-      <p className="mt-6 text-sm text-muted-foreground">편집 화면은 다음 단계에서 열려요. (앨범 {id})</p>
-    </main>
+    <div className="flex min-h-dvh flex-col">
+      <TopBar title={album.title} onTitleChange={setTitle} preset={album.sizePreset} onPresetChange={setPreset} />
+      <div className="mx-auto flex w-full max-w-[1400px] flex-1 gap-6 px-3 py-6 sm:px-5">
+        <aside className="hidden w-44 shrink-0 md:block" aria-label="사진 목록">
+          <div className="sticky top-16 max-h-[calc(100dvh-5rem)] overflow-y-auto pr-1">
+            <PhotoStrip
+              photos={photos}
+              thumbUrls={thumbUrls}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              onReorder={reorder}
+            />
+          </div>
+        </aside>
+        <section className="min-w-0 flex-1" aria-label="페이지 미리보기">
+          {photos.length === 0 ? (
+            <EmptyState title="사진을 추가해 주세요" description="사진이 들어오면 페이지가 바로 짜여요." />
+          ) : (
+            <PagePreviewList
+              pages={pages}
+              title={album.title}
+              photos={previewPhotos}
+              metrics={metrics}
+              measurer={measurer}
+              selectedId={selectedId}
+              onPhotoClick={setSelectedId}
+            />
+          )}
+        </section>
+      </div>
+    </div>
   )
 }

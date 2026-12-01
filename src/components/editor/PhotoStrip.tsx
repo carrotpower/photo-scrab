@@ -1,0 +1,106 @@
+import { DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy, horizontalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { Badge } from '@/components/ui/badge'
+import { formatCaptured } from '@/lib/model/format'
+import type { PhotoRecord } from '@/lib/model/types'
+
+interface Props {
+  photos: PhotoRecord[]
+  thumbUrls: Record<string, string>
+  selectedId: string | null
+  orientation?: 'vertical' | 'horizontal'
+  onSelect(id: string): void
+  onReorder(fromIndex: number, toIndex: number): void
+}
+
+export const NO_DATE = '날짜 없음'
+
+/** The stack of prints beside the desk: drag to reorder, tap to edit. */
+export function PhotoStrip({ photos, thumbUrls, selectedId, orientation = 'vertical', onSelect, onReorder }: Props) {
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+  const ids = photos.map((p) => p.id)
+
+  const onDragEnd = (e: DragEndEvent) => {
+    const { active, over } = e
+    if (!over || active.id === over.id) return
+    onReorder(ids.indexOf(String(active.id)), ids.indexOf(String(over.id)))
+  }
+
+  const vertical = orientation === 'vertical'
+  return (
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <SortableContext items={ids} strategy={vertical ? verticalListSortingStrategy : horizontalListSortingStrategy}>
+        <ol className={vertical ? 'flex flex-col gap-2' : 'flex flex-row gap-2'} aria-label="사진 순서">
+          {photos.map((p, i) => (
+            <StripItem
+              key={p.id}
+              photo={p}
+              index={i}
+              thumbUrl={thumbUrls[p.id]}
+              selected={p.id === selectedId}
+              vertical={vertical}
+              onSelect={() => onSelect(p.id)}
+            />
+          ))}
+        </ol>
+      </SortableContext>
+    </DndContext>
+  )
+}
+
+function StripItem({
+  photo,
+  index,
+  thumbUrl,
+  selected,
+  vertical,
+  onSelect,
+}: {
+  photo: PhotoRecord
+  index: number
+  thumbUrl?: string
+  selected: boolean
+  vertical: boolean
+  onSelect(): void
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: photo.id })
+  const style = { transform: CSS.Transform.toString(transform), transition }
+  const date = formatCaptured(photo.capturedAt)
+  return (
+    <li
+      ref={setNodeRef}
+      style={style}
+      className={
+        (vertical ? 'w-full ' : 'w-28 shrink-0 ') +
+        'relative touch-none select-none ' +
+        (isDragging ? 'z-10 opacity-80' : '')
+      }
+      {...attributes}
+      {...listeners}
+    >
+      <button
+        type="button"
+        onClick={onSelect}
+        className={
+          'paper block w-full overflow-hidden p-1.5 text-left outline-none transition-shadow focus-visible:ring-3 focus-visible:ring-ring/50 ' +
+          (selected ? 'ring-2 ring-primary' : '')
+        }
+        aria-label={`${index + 1}번 사진${date ? `, ${date}` : `, ${NO_DATE}`}`}
+        aria-current={selected ? 'true' : undefined}
+      >
+        <div className="aspect-[4/3] w-full overflow-hidden bg-muted">
+          {thumbUrl && <img src={thumbUrl} alt="" className="h-full w-full object-contain" draggable={false} />}
+        </div>
+        <div className="mt-1 flex items-center justify-between gap-1 text-[11px] leading-4 text-muted-foreground">
+          <span className="tabular-nums">{index + 1}</span>
+          {date ? <span className="truncate">{date}</span> : <Badge variant="secondary" className="bg-warn text-warn-foreground">{NO_DATE}</Badge>}
+        </div>
+      </button>
+    </li>
+  )
+}
