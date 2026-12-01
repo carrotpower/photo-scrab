@@ -10,9 +10,12 @@ const portrait = new Uint8Array(readFileSync('tests/fixtures/portrait.jpg'))
 const fontBytes = new Uint8Array(readFileSync('public/fonts/Pretendard-Regular.ttf'))
 
 describe('draw helpers', () => {
-  it('underlineYs splits the box into equal bands, each line 1mm above its band bottom', () => {
-    expect(underlineYs({ x: 0, y: 100, w: 50, h: 18 }, 2)).toEqual([108, 117])
-    expect(underlineYs({ x: 0, y: 100, w: 50, h: 30 }, 3)).toEqual([109, 119, 129])
+  it('underlineYs places lines at a fixed pitch from the box top, each 1mm above its band bottom', () => {
+    expect(underlineYs({ x: 0, y: 100, w: 50, h: 18 }, 2, 9)).toEqual([108, 117])
+    expect(underlineYs({ x: 0, y: 100, w: 50, h: 30 }, 3, 9)).toEqual([108, 117, 126])
+    const tall = underlineYs({ x: 0, y: 100, w: 40, h: 106.25 }, 11, 9)
+    expect(tall).toHaveLength(11)
+    expect(tall[10]).toBeLessThanOrEqual(100 + 106.25)
   })
 
   it('pdfY flips the axis to the box bottom edge', () => {

@@ -102,7 +102,7 @@ export function PhotoEditDialog({ photoId, pages, measurer, onClose }: Props) {
                   <Textarea
                     value={photo.comment}
                     onChange={(e) => onCommentChange(e.target.value)}
-                    rows={placed?.commentLines ?? 2}
+                    rows={Math.min(placed?.commentLines ?? 2, 6)}
                     placeholder="비워 두면 손으로 쓸 수 있어요"
                     aria-invalid={full || undefined}
                     autoFocus

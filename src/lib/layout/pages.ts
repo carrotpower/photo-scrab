@@ -9,7 +9,8 @@ export interface PlacedPhoto {
   dateBox: Box
   /** Comment area: below the photo, or beside it for a wide-comment row. */
   commentBox: Box
-  commentLines: 2 | 3
+  /** Guide lines that fit the box at the fixed pitch (at least 1). */
+  commentLines: number
   sideComment: boolean
 }
 
@@ -17,9 +18,6 @@ export interface Page {
   index: number
   photos: PlacedPhoto[]
 }
-
-/** Comment boxes at or above this height get a third guide line. */
-const THREE_LINE_MIN_H = 27
 
 function baseRowHeight(row: Row, m: LayoutMetrics): number {
   return m.dateH + row.photoH + (row.wideComment ? 0 : m.commentH)
@@ -57,6 +55,11 @@ export function paginate(rows: Row[], m: LayoutMetrics): Page[] {
   }))
 }
 
+/** How many guide lines fit a box of this height at the fixed pitch. */
+function linesFor(boxH: number, m: LayoutMetrics): number {
+  return Math.max(1, Math.floor(boxH / m.commentLinePitch))
+}
+
 function placeRows(group: Row[], isLastPage: boolean, m: LayoutMetrics): PlacedPhoto[] {
   const bodyH = bodyHeight(m)
   const W = contentWidth(m)
@@ -73,7 +76,7 @@ function placeRows(group: Row[], isLastPage: boolean, m: LayoutMetrics): PlacedP
     const remaining = leftover - grow * belowCount
     if (group.length > 1) rowGap = m.rowGap + remaining / (group.length - 1)
   }
-  const commentLines: 2 | 3 = commentH >= THREE_LINE_MIN_H ? 3 : 2
+  const commentLines = linesFor(commentH, m)
 
   const placed: PlacedPhoto[] = []
   let y = bodyTop(m)
@@ -91,7 +94,7 @@ function placeRows(group: Row[], isLastPage: boolean, m: LayoutMetrics): PlacedP
           photo,
           dateBox,
           commentBox: { x: cx, y: photoY, w: W - p.w - m.photoGap, h: row.photoH },
-          commentLines: 3,
+          commentLines: linesFor(row.photoH, m),
           sideComment: true,
         })
       } else {

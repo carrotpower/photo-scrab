@@ -105,7 +105,7 @@ export const PageSvg = memo(function PageSvg({
                 {date}
               </text>
             )}
-            <CommentArea box={placed.commentBox} lines={placed.commentLines} comment={photo?.comment ?? ''} measurer={measurer} />
+            <CommentArea box={placed.commentBox} lines={placed.commentLines} pitch={m.commentLinePitch} comment={photo?.comment ?? ''} measurer={measurer} />
           </g>
         )
       })}
@@ -116,15 +116,17 @@ export const PageSvg = memo(function PageSvg({
 function CommentArea({
   box,
   lines,
+  pitch,
   comment,
   measurer,
 }: {
   box: Box
   lines: number
+  pitch: number
   comment: string
   measurer: TextMeasurer | null
 }) {
-  const ys = underlineYs(box, lines)
+  const ys = underlineYs(box, lines, pitch)
   if (comment.trim() === '') {
     return (
       <>

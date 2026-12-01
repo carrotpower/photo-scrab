@@ -66,7 +66,7 @@ describe('paginate', () => {
     const [page] = paginate([row(1, 65, true), row(2, 65)], m)
     const p = page.photos[0]
     expect(p.sideComment).toBe(true)
-    expect(p.commentLines).toBe(3)
+    expect(p.commentLines).toBe(7) // 65mm ÷ 9mm 고정 간격 → 7줄
     expect(p.commentBox.x).toBeCloseTo(p.photo.x + p.photo.w + 5, 6)
     expect(p.commentBox.w).toBeCloseTo(186 - p.photo.w - 5, 6)
     expect(p.commentBox.y).toBeCloseTo(p.photo.y, 6)
@@ -92,5 +92,14 @@ describe('layoutAlbum', () => {
 
   it('empty album → no pages', () => {
     expect(layoutAlbum([], 'normal')).toEqual([])
+  })
+
+  it('comment lines follow a fixed 9mm pitch: a tall side box gets many lines, a 24mm box still 2', () => {
+    const [page] = layoutAlbum(Array.from({ length: 4 }, (_, i) => ({ id: `l${i}`, aspect: 4 / 3 })), 'large')
+    const p = page.photos[0]
+    expect(p.sideComment).toBe(true)
+    expect(p.commentBox.h).toBeCloseTo(85 * 1.25, 3)
+    expect(p.commentLines).toBe(Math.floor((85 * 1.25) / 9)) // 11
+    expect(paginate([row(2, 65)], metricsFor('normal')).flatMap((pg) => pg.photos).every((q) => q.commentLines === 2)).toBe(true)
   })
 })

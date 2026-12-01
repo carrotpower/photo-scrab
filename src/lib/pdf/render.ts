@@ -100,7 +100,7 @@ function drawDate({ page, font, m }: Ctx, box: Box, capturedAt: string | null) {
 }
 
 function drawComment({ page, font, tm, m }: Ctx, box: Box, lines: number, comment: string) {
-  const ys = underlineYs(box, lines)
+  const ys = underlineYs(box, lines, m.commentLinePitch)
   if (comment.trim() === '') {
     for (const y of ys) drawRule(page, box.x, y, box.w)
     return

@@ -22,6 +22,8 @@ export interface LayoutMetrics {
   dateH: 4
   commentH: 18
   commentHMax: 30
+  /** Distance between handwriting guide lines in a comment box; the box height decides how many fit. */
+  commentLinePitch: 9
   rowGap: 6
   photoGap: 5
   maxPerRow: 3
@@ -54,6 +56,7 @@ export function metricsFor(preset: SizePreset): LayoutMetrics {
     dateH: 4,
     commentH: 18,
     commentHMax: 30,
+    commentLinePitch: 9,
     rowGap: 6,
     photoGap: 5,
     maxPerRow: 3,

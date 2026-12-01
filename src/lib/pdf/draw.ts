@@ -7,8 +7,7 @@ export function pdfY(pageHmm: number, yMm: number, hMm: number): number {
   return mmToPt(pageHmm - yMm - hMm)
 }
 
-/** Guide-line positions (top-origin mm): the box split into `lines` equal bands, each line 1mm above its band's bottom. */
-export function underlineYs(box: Box, lines: number): number[] {
-  const band = box.h / lines
-  return Array.from({ length: lines }, (_, i) => box.y + band * (i + 1) - 1)
+/** Guide-line positions (top-origin mm): `lines` bands of `pitch` from the box top, each line 1mm above its band's bottom. */
+export function underlineYs(box: Box, lines: number, pitch: number): number[] {
+  return Array.from({ length: lines }, (_, i) => box.y + pitch * (i + 1) - 1)
 }
