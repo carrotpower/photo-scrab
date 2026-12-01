@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { FolderInputIcon, PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -18,6 +18,9 @@ import { AlbumCard, UNTITLED } from './AlbumCard'
 import { NewAlbumDialog } from './NewAlbumDialog'
 import type { Album } from '@/lib/model/types'
 import { deleteAlbum, listAlbums } from '@/lib/storage/albums'
+import { importAlbumPackage } from '@/lib/storage/albumPackage'
+
+export const IMPORT_FAILED = '앨범 파일을 읽을 수 없어요'
 
 export function AlbumListPage() {
   const navigate = useNavigate()
@@ -30,6 +33,21 @@ export function AlbumListPage() {
   }, [])
 
   useEffect(refresh, [refresh])
+
+  const importInput = useRef<HTMLInputElement>(null)
+  const importPackage = async (file: File | undefined) => {
+    if (!file) return
+    try {
+      const album = await importAlbumPackage(file)
+      toast.success(`“${album.title || UNTITLED}” 앨범을 가져왔어요`)
+      refresh()
+    } catch (err) {
+      console.warn('album package rejected', err)
+      toast.error(IMPORT_FAILED)
+    } finally {
+      if (importInput.current) importInput.current.value = ''
+    }
+  }
 
   const confirmDelete = async () => {
     if (!pendingDelete) return
@@ -47,7 +65,16 @@ export function AlbumListPage() {
           <p className="mt-1 text-sm text-muted-foreground">사진 묶음을 넣으면 A4 앨범이 돼요. 인쇄해서 클리어파일에 끼우세요.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" disabled title="다음 단계에서 열려요">
+          <input
+            ref={importInput}
+            type="file"
+            accept=".zip,application/zip"
+            className="sr-only"
+            aria-hidden
+            tabIndex={-1}
+            onChange={(e) => void importPackage(e.target.files?.[0])}
+          />
+          <Button variant="outline" onClick={() => importInput.current?.click()}>
             <FolderInputIcon data-icon="inline-start" /> 앨범 가져오기
           </Button>
           <Button onClick={() => setNewOpen(true)}>

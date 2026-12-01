@@ -1,7 +1,7 @@
 // Drive the running dev server with headless Chromium: create an album from the
 // sample photos, take screenshots into tmp/shots/. Usage: node scripts/ui-check.mjs [baseUrl]
 import { chromium } from 'playwright'
-import { mkdirSync, readdirSync } from 'node:fs'
+import { mkdirSync, readdirSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const base = process.argv[2] ?? 'http://localhost:5199/'
@@ -24,7 +24,7 @@ await page.screenshot({ path: `${shots}/01-empty.png`, fullPage: true })
 await page.getByRole('button', { name: '새 앨범' }).first().click()
 await page.getByPlaceholder('비워 두면 손으로 쓸 수 있어요').fill('경주 여행')
 const files = readdirSync('tmp/samples').map((f) => resolve('tmp/samples', f))
-await page.locator('input[type=file]').setInputFiles(files)
+await page.locator('input[type=file][multiple]').setInputFiles(files)
 await page.screenshot({ path: `${shots}/02-new-album.png` })
 await page.getByRole('button', { name: '앨범 만들기' }).click()
 await page.waitForURL(/#\/album\//, { timeout: 60_000 })
@@ -53,6 +53,33 @@ await page.getByRole('menuitem', { name: '시간순으로 정렬' }).click()
 await page.waitForTimeout(500)
 const strip = await page.locator('ol[aria-label="사진 순서"] li').count()
 console.log(`strip items after add: ${strip}`)
+
+// PDF 저장 → real download
+const [pdfDownload] = await Promise.all([
+  page.waitForEvent('download', { timeout: 60_000 }),
+  page.getByRole('button', { name: 'PDF 저장' }).click(),
+])
+const pdfPath = `${shots}/export.pdf`
+await pdfDownload.saveAs(pdfPath)
+console.log(`pdf downloaded: ${pdfDownload.suggestedFilename()} (${statSync(pdfPath).size} bytes)`)
+
+// 앨범 파일 내보내기 → import on the list page
+await page.getByRole('button', { name: '더 보기' }).click()
+const [zipDownload] = await Promise.all([
+  page.waitForEvent('download', { timeout: 60_000 }),
+  page.getByRole('menuitem', { name: '앨범 파일로 내보내기' }).click(),
+])
+const zipPath = `${shots}/export.album.zip`
+await zipDownload.saveAs(zipPath)
+console.log(`zip downloaded: ${zipDownload.suggestedFilename()} (${statSync(zipPath).size} bytes)`)
+await page.goto(base)
+await page.waitForSelector('article')
+await page.locator('input[type=file][accept*="zip"]').setInputFiles(zipPath)
+await page.waitForTimeout(1200)
+console.log(`albums after import: ${await page.locator('article').count()}`)
+await page.locator('input[type=file][accept*="zip"]').setInputFiles(resolve('tmp/samples', 'notes.txt'))
+await page.waitForTimeout(600)
+console.log(`bad import toast shown: ${(await page.getByText('앨범 파일을 읽을 수 없어요').count()) > 0}`)
 
 await page.goto(base)
 await page.waitForSelector('article')

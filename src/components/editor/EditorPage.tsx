@@ -9,6 +9,7 @@ import { metricsFor } from '@/lib/layout'
 import type { TextMeasurer } from '@/lib/text/measure'
 import { selectPages, useEditorStore } from '@/state/editorStore'
 import { EditorActions } from './EditorActions'
+import { ExportPackageItem, SavePdfButton } from './ExportMenu'
 import { PhotoEditDialog } from './PhotoEditDialog'
 import { PhotoStrip } from './PhotoStrip'
 import { TopBar } from './TopBar'
@@ -65,7 +66,12 @@ export function EditorPage() {
         onTitleChange={setTitle}
         preset={album.sizePreset}
         onPresetChange={setPreset}
-        actions={<EditorActions />}
+        actions={
+          <>
+            <EditorActions extraItems={<ExportPackageItem />} />
+            <SavePdfButton />
+          </>
+        }
       />
       <PhotoEditDialog photoId={selectedId} pages={pages} measurer={measurer} onClose={() => setSelectedId(null)} />
       <div className="mx-auto flex w-full max-w-[1400px] flex-1 gap-6 px-3 py-6 sm:px-5">
