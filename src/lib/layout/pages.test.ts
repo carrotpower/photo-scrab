@@ -1,0 +1,96 @@
+import { describe, it, expect } from 'vitest'
+import { metricsFor } from './metrics'
+import type { Row } from './rows'
+import { paginate } from './pages'
+import { layoutAlbum } from './index'
+
+const m = metricsFor('normal') // bodyTop 36, bodyH 249, W 186
+
+let seq = 0
+const row = (n: number, photoH: number, wide = false): Row => ({
+  photos: Array.from({ length: n }, (_, i) => ({ id: `r${seq++}`, x: i * 60, w: 55 })),
+  photoH,
+  width: n * 60 - 5,
+  wideComment: wide,
+})
+
+describe('paginate', () => {
+  it('empty rows → no pages', () => {
+    expect(paginate([], m)).toEqual([])
+  })
+
+  it('two 65mm rows fit one page; three do not', () => {
+    expect(paginate([row(2, 65), row(2, 65)], m)).toHaveLength(1)
+    const two = paginate([row(2, 65), row(2, 65), row(2, 65)], m)
+    expect(two).toHaveLength(2)
+    expect(two.map((p) => p.index)).toEqual([0, 1])
+    expect(two[1].photos).toHaveLength(2)
+  })
+
+  it('first row starts at bodyTop and date box sits above the photo', () => {
+    const [page] = paginate([row(2, 65), row(2, 65)], m)
+    const p = page.photos[0]
+    expect(p.dateBox.y).toBe(36)
+    expect(p.dateBox.h).toBe(4)
+    expect(p.photo.y).toBe(40)
+    expect(p.photo.x).toBe(12)
+    expect(p.photo.w).toBe(55)
+    expect(p.photo.h).toBe(65)
+    expect(p.commentBox.y).toBeCloseTo(p.photo.y + p.photo.h, 6)
+    expect(p.commentBox.w).toBe(55)
+    expect(p.sideComment).toBe(false)
+    expect(page.photos[1].photo.x).toBe(12 + 60)
+  })
+
+  it('leftover space grows comment boxes up to 30mm then spreads into row gaps', () => {
+    // 2줄: 사용 = 2*(4+65+18) + 6 = 180, 남음 69 → 코멘트 각 +12 (18→30, 24 소모) → 남은 45는 줄 사이 간격 하나에 추가
+    const [page] = paginate([row(2, 65), row(2, 65)], m)
+    const top = page.photos[0]
+    const bottom = page.photos[2]
+    expect(top.commentBox.h).toBeCloseTo(30, 6)
+    expect(top.commentLines).toBe(3)
+    expect(bottom.commentBox.h).toBeCloseTo(30, 6)
+    expect(bottom.dateBox.y).toBeCloseTo(36 + 4 + 65 + 30 + 6 + 45, 6)
+    expect(bottom.commentBox.y + bottom.commentBox.h).toBeCloseTo(36 + 249, 6) // 본문 바닥에 닿음
+  })
+
+  it('a last page less than half full is top-aligned with base sizes', () => {
+    const pages = paginate([row(2, 65), row(2, 65), row(2, 65)], m)
+    const last = pages[1].photos[0]
+    expect(last.dateBox.y).toBe(36)
+    expect(last.commentBox.h).toBe(18)
+    expect(last.commentLines).toBe(2)
+  })
+
+  it('wide-comment row puts the comment beside the photo spanning its height', () => {
+    const [page] = paginate([row(1, 65, true), row(2, 65)], m)
+    const p = page.photos[0]
+    expect(p.sideComment).toBe(true)
+    expect(p.commentLines).toBe(3)
+    expect(p.commentBox.x).toBeCloseTo(p.photo.x + p.photo.w + 5, 6)
+    expect(p.commentBox.w).toBeCloseTo(186 - p.photo.w - 5, 6)
+    expect(p.commentBox.y).toBeCloseTo(p.photo.y, 6)
+    expect(p.commentBox.h).toBeCloseTo(p.photo.h, 6)
+  })
+
+  it('a single row taller than the body still gets placed on its own page', () => {
+    const pages = paginate([row(2, 300), row(2, 65)], m)
+    expect(pages).toHaveLength(2)
+    expect(pages[0].photos).toHaveLength(2)
+  })
+})
+
+describe('layoutAlbum', () => {
+  it('composes rows and pages', () => {
+    const pages = layoutAlbum([{ id: 'a', aspect: 4 / 3 }, { id: 'b', aspect: 3 / 4 }], 'normal')
+    expect(pages).toHaveLength(1)
+    expect(pages[0].photos.map((p) => p.id)).toEqual(['a', 'b'])
+    // 마지막 줄: 자연 높이 86.9mm > 1.25×65 → 81.25mm로 제한되어 왼쪽 정렬
+    expect(pages[0].photos[0].photo.h).toBeCloseTo(65 * 1.25, 3)
+    expect(pages[0].photos[1].photo.x + pages[0].photos[1].photo.w).toBeLessThan(12 + 186)
+  })
+
+  it('empty album → no pages', () => {
+    expect(layoutAlbum([], 'normal')).toEqual([])
+  })
+})

@@ -1,0 +1,111 @@
+import { bodyHeight, bodyTop, contentWidth, type Box, type LayoutMetrics } from './metrics'
+import type { Row } from './rows'
+
+export interface PlacedPhoto {
+  id: string
+  /** Photo area in absolute page mm (origin top-left). */
+  photo: Box
+  /** Thin band directly above the photo for the capture date. */
+  dateBox: Box
+  /** Comment area: below the photo, or beside it for a wide-comment row. */
+  commentBox: Box
+  commentLines: 2 | 3
+  sideComment: boolean
+}
+
+export interface Page {
+  index: number
+  photos: PlacedPhoto[]
+}
+
+/** Comment boxes at or above this height get a third guide line. */
+const THREE_LINE_MIN_H = 27
+
+function baseRowHeight(row: Row, m: LayoutMetrics): number {
+  return m.dateH + row.photoH + (row.wideComment ? 0 : m.commentH)
+}
+
+/**
+ * Pack rows onto pages in order, then fill each page's leftover height by
+ * growing the below-photo comment boxes (up to commentHMax) and spreading what
+ * remains into the gaps between rows. The final page is left top-aligned at
+ * base sizes when it is less than half full.
+ */
+export function paginate(rows: Row[], m: LayoutMetrics): Page[] {
+  const bodyH = bodyHeight(m)
+  const groups: Row[][] = []
+  let current: Row[] = []
+  let used = 0
+
+  for (const row of rows) {
+    const h = baseRowHeight(row, m)
+    const needed = used + h + (current.length > 0 ? m.rowGap : 0)
+    if (current.length > 0 && needed > bodyH) {
+      groups.push(current)
+      current = [row]
+      used = h
+    } else {
+      current.push(row)
+      used = needed
+    }
+  }
+  if (current.length > 0) groups.push(current)
+
+  return groups.map((group, index) => ({
+    index,
+    photos: placeRows(group, index === groups.length - 1, m),
+  }))
+}
+
+function placeRows(group: Row[], isLastPage: boolean, m: LayoutMetrics): PlacedPhoto[] {
+  const bodyH = bodyHeight(m)
+  const W = contentWidth(m)
+  const used = group.reduce((s, r) => s + baseRowHeight(r, m), 0) + (group.length - 1) * m.rowGap
+  const leftover = Math.max(0, bodyH - used)
+  const fill = !(isLastPage && used < bodyH / 2) && leftover > 0
+
+  let commentH = m.commentH
+  let rowGap = m.rowGap
+  if (fill) {
+    const belowCount = group.filter((r) => !r.wideComment).length
+    const grow = belowCount > 0 ? Math.min(m.commentHMax - m.commentH, leftover / belowCount) : 0
+    commentH = m.commentH + grow
+    const remaining = leftover - grow * belowCount
+    if (group.length > 1) rowGap = m.rowGap + remaining / (group.length - 1)
+  }
+  const commentLines: 2 | 3 = commentH >= THREE_LINE_MIN_H ? 3 : 2
+
+  const placed: PlacedPhoto[] = []
+  let y = bodyTop(m)
+  group.forEach((row, i) => {
+    if (i > 0) y += rowGap
+    const photoY = y + m.dateH
+    for (const p of row.photos) {
+      const x = m.margin + p.x
+      const photo: Box = { x, y: photoY, w: p.w, h: row.photoH }
+      const dateBox: Box = { x, y, w: p.w, h: m.dateH }
+      if (row.wideComment) {
+        const cx = x + p.w + m.photoGap
+        placed.push({
+          id: p.id,
+          photo,
+          dateBox,
+          commentBox: { x: cx, y: photoY, w: W - p.w - m.photoGap, h: row.photoH },
+          commentLines: 3,
+          sideComment: true,
+        })
+      } else {
+        placed.push({
+          id: p.id,
+          photo,
+          dateBox,
+          commentBox: { x, y: photoY + row.photoH, w: p.w, h: commentH },
+          commentLines,
+          sideComment: false,
+        })
+      }
+    }
+    y += m.dateH + row.photoH + (row.wideComment ? 0 : commentH)
+  })
+  return placed
+}
