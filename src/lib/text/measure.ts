@@ -1,4 +1,4 @@
-import fontkit from '@pdf-lib/fontkit'
+import { openFont } from './font'
 
 export const PT_PER_MM = 72 / 25.4
 
@@ -14,10 +14,10 @@ export interface FittedText {
 
 /**
  * Build a measurer from raw TrueType font bytes. The same bytes and the same
- * parser (@pdf-lib/fontkit) are used by the PDF embedder, so preview and PDF agree.
+ * parser (fontkit) are used by the PDF embedder, so preview and PDF agree.
  */
 export function createMeasurer(fontBytes: Uint8Array): TextMeasurer {
-  const font = fontkit.create(fontBytes)
+  const font = openFont(fontBytes)
   const cache = new Map<string, number>()
   const unitsOf = (text: string): number => {
     if (text.length === 0) return 0
