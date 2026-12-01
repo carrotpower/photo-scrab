@@ -43,7 +43,7 @@ describe('paginate', () => {
   })
 
   it('leftover space grows comment boxes up to 30mm then spreads into row gaps', () => {
-    // 2줄: 사용 = 2*(4+65+18) + 6 = 180, 남음 69 → 코멘트 각 +12 (18→30, 24 소모) → 남은 45는 줄 사이 간격 하나에 추가
+    // 2줄: 사용 = 2*(4+65+20) + 6 = 184, 남음 65 → 코멘트 각 +10 (20→30, 20 소모) → 남은 45는 줄 사이 간격 하나에 추가
     const [page] = paginate([row(2, 65), row(2, 65)], m)
     const top = page.photos[0]
     const bottom = page.photos[2]
@@ -58,7 +58,7 @@ describe('paginate', () => {
     const pages = paginate([row(2, 65), row(2, 65), row(2, 65)], m)
     const last = pages[1].photos[0]
     expect(last.dateBox.y).toBe(36)
-    expect(last.commentBox.h).toBe(18)
+    expect(last.commentBox.h).toBe(20)
     expect(last.commentLines).toBe(2)
   })
 
@@ -66,7 +66,7 @@ describe('paginate', () => {
     const [page] = paginate([row(1, 65, true), row(2, 65)], m)
     const p = page.photos[0]
     expect(p.sideComment).toBe(true)
-    expect(p.commentLines).toBe(7) // 65mm ÷ 9mm 고정 간격 → 7줄
+    expect(p.commentLines).toBe(6) // 65mm ÷ 10mm 고정 간격 → 6줄
     expect(p.commentBox.x).toBeCloseTo(p.photo.x + p.photo.w + 5, 6)
     expect(p.commentBox.w).toBeCloseTo(186 - p.photo.w - 5, 6)
     expect(p.commentBox.y).toBeCloseTo(p.photo.y, 6)
@@ -94,12 +94,12 @@ describe('layoutAlbum', () => {
     expect(layoutAlbum([], 'normal')).toEqual([])
   })
 
-  it('comment lines follow a fixed 9mm pitch: a tall side box gets many lines, a 24mm box still 2', () => {
+  it('comment lines follow a fixed 10mm pitch: a tall side box gets many lines, a 24mm box still 2', () => {
     const [page] = layoutAlbum(Array.from({ length: 4 }, (_, i) => ({ id: `l${i}`, aspect: 4 / 3 })), 'large')
     const p = page.photos[0]
     expect(p.sideComment).toBe(true)
     expect(p.commentBox.h).toBeCloseTo(85 * 1.25, 3)
-    expect(p.commentLines).toBe(Math.floor((85 * 1.25) / 9)) // 11
+    expect(p.commentLines).toBe(Math.floor((85 * 1.25) / 10)) // 10
     expect(paginate([row(2, 65)], metricsFor('normal')).flatMap((pg) => pg.photos).every((q) => q.commentLines === 2)).toBe(true)
   })
 })

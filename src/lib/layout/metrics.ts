@@ -20,10 +20,10 @@ export interface LayoutMetrics {
   /** Target photo height of a row; the preset changes only this. */
   baseRowH: number
   dateH: 4
-  commentH: 18
+  commentH: 20
   commentHMax: 30
   /** Distance between handwriting guide lines in a comment box; the box height decides how many fit. */
-  commentLinePitch: 9
+  commentLinePitch: 10
   rowGap: 6
   photoGap: 5
   maxPerRow: 3
@@ -54,9 +54,9 @@ export function metricsFor(preset: SizePreset): LayoutMetrics {
     titleGap: 6,
     baseRowH: BASE_ROW_H[preset],
     dateH: 4,
-    commentH: 18,
+    commentH: 20,
     commentHMax: 30,
-    commentLinePitch: 9,
+    commentLinePitch: 10,
     rowGap: 6,
     photoGap: 5,
     maxPerRow: 3,
