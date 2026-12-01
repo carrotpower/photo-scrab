@@ -1,0 +1,103 @@
+import { contentWidth, type LayoutMetrics } from './metrics'
+
+export interface PhotoAspect {
+  id: string
+  /** width / height */
+  aspect: number
+}
+
+export interface RowPhoto {
+  id: string
+  /** Left edge relative to the row's left edge, mm. */
+  x: number
+  w: number
+}
+
+export interface Row {
+  photos: RowPhoto[]
+  /** Height of every photo in the row, mm. */
+  photoH: number
+  /** Width actually occupied; equals the content width for a justified row. */
+  width: number
+  /** A lone photo whose comment sits beside it instead of below. */
+  wideComment: boolean
+}
+
+interface Candidate {
+  row: Row
+  cost: number
+}
+
+/**
+ * Break an ordered list of photos into rows, Google-Photos style: every row
+ * keeps the photos' order, a row's photos share one height, and rows are
+ * stretched or shrunk to fill the content width. A dynamic program picks the
+ * split whose row heights stay closest to the preset's base height.
+ */
+export function breakIntoRows(photos: PhotoAspect[], m: LayoutMetrics): Row[] {
+  const n = photos.length
+  if (n === 0) return []
+
+  const best: number[] = new Array(n + 1).fill(Number.POSITIVE_INFINITY)
+  const choice: (Candidate | null)[] = new Array(n + 1).fill(null)
+  const from: number[] = new Array(n + 1).fill(-1)
+  best[0] = 0
+
+  for (let end = 1; end <= n; end++) {
+    for (let k = 1; k <= m.maxPerRow && k <= end; k++) {
+      const start = end - k
+      if (!Number.isFinite(best[start])) continue
+      const cand = buildRow(photos.slice(start, end), end === n, m)
+      const total = best[start] + cand.cost
+      if (total < best[end]) {
+        best[end] = total
+        choice[end] = cand
+        from[end] = start
+      }
+    }
+  }
+
+  const rows: Row[] = []
+  for (let end = n; end > 0; end = from[end]) rows.push(choice[end]!.row)
+  return rows.reverse()
+}
+
+function buildRow(group: PhotoAspect[], isLast: boolean, m: LayoutMetrics): Candidate {
+  const W = contentWidth(m)
+  const H0 = m.baseRowH
+  const cost = (h: number) => ((h - H0) / H0) ** 2
+
+  if (group.length === 1) {
+    const { id, aspect } = group[0]
+    let w = aspect * H0
+    let photoH = H0
+    if (w > W) {
+      w = W
+      photoH = W / aspect
+    }
+    const wideComment = W - w - m.photoGap >= m.minSideComment
+    return {
+      row: { photos: [{ id, x: 0, w }], photoH, width: w, wideComment },
+      cost: isLast ? 0.25 : m.singlePenalty,
+    }
+  }
+
+  const gaps = (group.length - 1) * m.photoGap
+  const sumAspect = group.reduce((s, p) => s + p.aspect, 0)
+  const natural = (W - gaps) / sumAspect
+  const photoH = isLast ? Math.min(natural, H0 * m.maxStretch) : natural
+
+  const placed: RowPhoto[] = []
+  let x = 0
+  for (const p of group) {
+    const w = p.aspect * photoH
+    placed.push({ id: p.id, x, w })
+    x += w + m.photoGap
+  }
+  const width = x - m.photoGap
+
+  return {
+    row: { photos: placed, photoH, width, wideComment: false },
+    cost: cost(photoH),
+  }
+}

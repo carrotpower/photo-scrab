@@ -1,0 +1,86 @@
+import { describe, it, expect } from 'vitest'
+import { metricsFor } from './metrics'
+import { breakIntoRows, type Row } from './rows'
+
+const m = metricsFor('normal') // W = 186, gap = 5, H0 = 65
+const L = 4 / 3
+const P = 3 / 4
+const ph = (n: number, a: number) => Array.from({ length: n }, (_, i) => ({ id: `p${a}-${i}`, aspect: a }))
+const widthOf = (r: Row) => r.photos[r.photos.length - 1].x + r.photos[r.photos.length - 1].w
+
+describe('breakIntoRows', () => {
+  it('two landscapes fill one justified row', () => {
+    const rows = breakIntoRows(ph(2, L), m)
+    expect(rows).toHaveLength(1)
+    expect(rows[0].photoH).toBeCloseTo((186 - 5) / (2 * L), 3) // ≈ 67.9
+    expect(widthOf(rows[0])).toBeCloseTo(186, 3)
+    expect(rows[0].width).toBeCloseTo(186, 3)
+    expect(rows[0].photos[1].x).toBeCloseTo(rows[0].photos[0].w + 5, 3)
+    expect(rows[0].wideComment).toBe(false)
+  })
+
+  it('mixes orientations in one row and keeps order', () => {
+    const rows = breakIntoRows([{ id: 'a', aspect: L }, { id: 'b', aspect: P }, { id: 'c', aspect: P }], m)
+    expect(rows).toHaveLength(1)
+    expect(rows[0].photos.map((p) => p.id)).toEqual(['a', 'b', 'c'])
+    expect(widthOf(rows[0])).toBeCloseTo(186, 3)
+  })
+
+  it('never puts more than 3 photos in a row', () => {
+    for (const r of breakIntoRows(ph(7, P), m)) expect(r.photos.length).toBeLessThanOrEqual(3)
+  })
+
+  it('avoids a single-photo row in the middle (7 landscapes)', () => {
+    const rows = breakIntoRows(ph(7, L), m)
+    expect(rows.slice(0, -1).every((r) => r.photos.length >= 2)).toBe(true)
+  })
+
+  it('any single-photo row is a wide-comment row at base height', () => {
+    const rows = breakIntoRows([...ph(5, L), { id: 'z', aspect: P }], m)
+    for (const r of rows.filter((r) => r.photos.length === 1)) {
+      expect(r.wideComment).toBe(true)
+      expect(r.photoH).toBe(65)
+    }
+  })
+
+  it('a lone photo album is a wide-comment row at base height', () => {
+    const rows = breakIntoRows([{ id: 'only', aspect: L }], m)
+    expect(rows).toHaveLength(1)
+    expect(rows[0].photoH).toBe(65)
+    expect(rows[0].wideComment).toBe(true)
+    expect(rows[0].photos[0].w).toBeCloseTo(L * 65, 3)
+    expect(rows[0].width).toBeCloseTo(L * 65, 3)
+  })
+
+  it('single wide panorama is capped to content width and comment goes below', () => {
+    const rows = breakIntoRows([{ id: 'pano', aspect: 3.2 }], m)
+    expect(rows).toHaveLength(1)
+    expect(widthOf(rows[0])).toBeLessThanOrEqual(186)
+    expect(rows[0].wideComment).toBe(false) // 옆 공간 < 30mm
+    expect(rows[0].photoH).toBeCloseTo(186 / 3.2, 3)
+  })
+
+  it('an album of just two portraits is stretched at most 1.25x and left-aligned', () => {
+    const rows = breakIntoRows(ph(2, P), m)
+    expect(rows).toHaveLength(1)
+    expect(rows[0].photoH).toBeCloseTo(65 * 1.25, 3) // 자연 높이 120.7mm → 81.25mm로 제한
+    expect(widthOf(rows[0])).toBeCloseTo(2 * P * 65 * 1.25 + 5, 3) // ≈ 126.9 < 186
+    expect(rows[0].width).toBeCloseTo(widthOf(rows[0]), 6)
+  })
+
+  it('a non-last row is always justified to full width', () => {
+    const rows = breakIntoRows([...ph(2, L), ...ph(3, L)], m)
+    expect(rows.length).toBeGreaterThan(1)
+    for (const r of rows.slice(0, -1)) expect(widthOf(r)).toBeCloseTo(186, 3)
+  })
+
+  it('empty input gives no rows', () => {
+    expect(breakIntoRows([], m)).toEqual([])
+  })
+
+  it('preserves every photo exactly once in order', () => {
+    const input = [L, P, L, L, P, P, P, L, 1.0, P, L].map((a, i) => ({ id: `i${i}`, aspect: a }))
+    const ids = breakIntoRows(input, m).flatMap((r) => r.photos.map((p) => p.id))
+    expect(ids).toEqual(input.map((p) => p.id))
+  })
+})
