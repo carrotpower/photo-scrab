@@ -109,4 +109,20 @@ describe('breakIntoRows', () => {
       expect(rows[0].photoH).toBeCloseTo((186 - 10) / (3 * L), 3) // 44mm
     })
   })
+
+  describe('xlarge: every photo gets its own row', () => {
+    it('a landscape fills the content width with the comment below', () => {
+      const rows = breakIntoRows(ph(3, L), metricsFor('xlarge'))
+      expect(rows.map((r) => r.photos.length)).toEqual([1, 1, 1])
+      expect(rows[0].photoH).toBeCloseTo(186 / L, 3) // 139.5mm, 폭 186mm
+      expect(rows[0].wideComment).toBe(false)
+    })
+
+    it('a portrait stands alone at 1.25x base height with a side comment', () => {
+      const rows = breakIntoRows(ph(2, P), metricsFor('xlarge'))
+      expect(rows.map((r) => r.photos.length)).toEqual([1, 1])
+      expect(rows[0].photoH).toBeCloseTo(150 * 1.25, 3) // 187.5mm, 폭 140.6mm
+      expect(rows[0].wideComment).toBe(true)
+    })
+  })
 })

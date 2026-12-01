@@ -20,6 +20,8 @@ interface Props {
   measurer: TextMeasurer | null
   selectedId?: string | null
   onPhotoClick?(id: string): void
+  /** Replaces the default `paper` surface class, e.g. when a parent already draws the sheet. */
+  className?: string
 }
 
 const INK = '#222222'
@@ -41,6 +43,7 @@ export const PageSvg = memo(function PageSvg({
   measurer,
   selectedId,
   onPhotoClick,
+  className = 'paper',
 }: Props) {
   const tBox = titleBox(m)
   const nBox = pageNumberBox(m)
@@ -49,7 +52,7 @@ export const PageSvg = memo(function PageSvg({
   return (
     <svg
       viewBox={`0 0 ${m.pageW} ${m.pageH}`}
-      className="paper block h-auto w-full select-none"
+      className={`${className} block h-auto w-full select-none`}
       role="img"
       aria-label={`${page.index + 1}쪽`}
       style={{ fontFamily: 'Pretendard, sans-serif' }}
@@ -77,7 +80,7 @@ export const PageSvg = memo(function PageSvg({
             onClick={onPhotoClick ? () => onPhotoClick(placed.id) : undefined}
             style={{ cursor: onPhotoClick ? 'pointer' : undefined }}
           >
-            {photo ? (
+            {photo?.thumbUrl ? (
               <image
                 href={photo.thumbUrl}
                 x={placed.photo.x}

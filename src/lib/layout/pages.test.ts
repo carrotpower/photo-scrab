@@ -103,4 +103,10 @@ describe('layoutAlbum', () => {
     expect(p.commentLines).toBe(Math.floor((85 * 1.25) / 10)) // 10
     expect(paginate([row(2, 65)], metricsFor('normal')).flatMap((pg) => pg.photos).every((q) => q.commentLines === 2)).toBe(true)
   })
+
+  it('xlarge puts one photo on each page', () => {
+    const pages = layoutAlbum([{ id: 'a', aspect: 4 / 3 }, { id: 'b', aspect: 3 / 4 }, { id: 'c', aspect: 4 / 3 }], 'xlarge')
+    expect(pages.map((p) => p.photos.length)).toEqual([1, 1, 1])
+    expect(pages[1].photos[0].photo.h).toBeLessThanOrEqual(249)
+  })
 })

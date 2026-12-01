@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MoreHorizontalIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -8,8 +8,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import type { Album } from '@/lib/model/types'
+import { PRESET_LABELS } from '@/components/common/SizePresetToggle'
+import { PageSvg, type PreviewPhoto } from '@/components/preview/PageSvg'
+import { metricsFor } from '@/lib/layout'
+import type { Album, PhotoRecord } from '@/lib/model/types'
 import { getPhotos } from '@/lib/storage/albums'
+import { firstPagePreview } from './cardPreview'
 
 interface Props {
   album: Album
@@ -23,47 +27,70 @@ function formatDay(iso: string): string {
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`
 }
 
-/** A sheet on the desk: A4 proportion, four thumbnails laid out like a page, title underneath. */
+/** A sheet on the desk: the album's real first page, drawn with its own size preset, title underneath. */
 export function AlbumCard({ album, onDelete }: Props) {
-  const [thumbs, setThumbs] = useState<string[]>([])
-  const [count, setCount] = useState(album.photoOrder.length)
+  const [photos, setPhotos] = useState<PhotoRecord[]>([])
+  const [thumbUrls, setThumbUrls] = useState<Record<string, string>>({})
+  const preview = useMemo(
+    () => firstPagePreview(photos, album.photoOrder, album.sizePreset),
+    [photos, album.photoOrder, album.sizePreset],
+  )
 
   useEffect(() => {
-    let urls: string[] = []
     let cancelled = false
-    getPhotos(album.id).then((photos) => {
-      if (cancelled) return
-      urls = photos.slice(0, 4).map((p) => URL.createObjectURL(p.thumbBlob))
-      setThumbs(urls)
-      setCount(photos.length)
+    getPhotos(album.id).then((list) => {
+      if (!cancelled) setPhotos(list)
     })
     return () => {
       cancelled = true
-      urls.forEach((u) => URL.revokeObjectURL(u))
     }
   }, [album.id, album.updatedAt])
+
+  // Object URLs only for the photos that appear on the first page.
+  useEffect(() => {
+    if (!preview) {
+      setThumbUrls({})
+      return
+    }
+    const urls: Record<string, string> = {}
+    for (const placed of preview.page.photos) {
+      const rec = photos.find((p) => p.id === placed.id)
+      if (rec) urls[placed.id] = URL.createObjectURL(rec.thumbBlob)
+    }
+    setThumbUrls(urls)
+    return () => Object.values(urls).forEach((u) => URL.revokeObjectURL(u))
+  }, [preview, photos])
+
+  const previewPhotos = useMemo(() => {
+    const out: Record<string, PreviewPhoto> = {}
+    for (const p of photos) out[p.id] = { thumbUrl: thumbUrls[p.id] ?? '', capturedAt: p.capturedAt, comment: p.comment }
+    return out
+  }, [photos, thumbUrls])
 
   return (
     <article className="group relative">
       <Link
         to={`/album/${album.id}`}
-        className="paper block aspect-[210/297] overflow-hidden p-[6%] transition-shadow outline-none hover:paper-lift focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="paper block aspect-[210/297] overflow-hidden transition-shadow outline-none hover:paper-lift focus-visible:ring-3 focus-visible:ring-ring/50"
         aria-label={`${album.title || UNTITLED} 열기`}
       >
-        <div className="mb-[5%] h-[6%] w-1/2 border-b border-rule" />
-        <div className="grid grid-cols-2 gap-[4%]">
-          {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="aspect-[4/3] overflow-hidden bg-muted">
-              {thumbs[i] && <img src={thumbs[i]} alt="" className="h-full w-full object-cover" />}
-            </div>
-          ))}
-        </div>
+        {preview && (
+          <PageSvg
+            page={preview.page}
+            pageCount={preview.pageCount}
+            title={album.title}
+            photos={previewPhotos}
+            metrics={metricsFor(album.sizePreset)}
+            measurer={null}
+            className=""
+          />
+        )}
       </Link>
       <div className="mt-3 flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="truncate text-sm font-semibold">{album.title || UNTITLED}</h3>
           <p className="text-xs text-muted-foreground">
-            사진 {count}장 · {formatDay(album.updatedAt)}
+            사진 {photos.length}장 · {PRESET_LABELS[album.sizePreset]} · {formatDay(album.updatedAt)}
           </p>
         </div>
         <DropdownMenu>

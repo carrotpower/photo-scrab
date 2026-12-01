@@ -15,6 +15,7 @@ describe('metricsFor', () => {
   it('large and small presets change only baseRowH', () => {
     expect(metricsFor('large').baseRowH).toBe(85)
     expect(metricsFor('small').baseRowH).toBe(44)
+    expect(metricsFor('xlarge').baseRowH).toBe(150)
     expect(metricsFor('large').commentLinePitch).toBe(10)
     expect(metricsFor('normal').commentH).toBe(20) // 10mm 간격 밑줄 2개
     expect(contentWidth(metricsFor('large'))).toBe(186)

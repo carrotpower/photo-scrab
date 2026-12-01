@@ -2,7 +2,7 @@
  * Page and layout dimensions. All values are millimetres on an A4 portrait page
  * whose origin is the top-left corner.
  */
-export type SizePreset = 'normal' | 'large' | 'small'
+export type SizePreset = 'normal' | 'large' | 'small' | 'xlarge'
 
 export interface Box {
   x: number
@@ -43,7 +43,8 @@ export interface LayoutMetrics {
 
 // A row of landscapes is as tall as the page width allows (2 per row ≈ 68mm, 3 per row ≈ 44mm),
 // so each preset is tuned so its base height lands on a different count per row.
-const BASE_ROW_H: Record<SizePreset, number> = { normal: 65, large: 85, small: 44 }
+// xlarge: 150 is above any width-justified pair, so every photo stands alone (one per page).
+const BASE_ROW_H: Record<SizePreset, number> = { normal: 65, large: 85, small: 44, xlarge: 150 }
 
 export function metricsFor(preset: SizePreset): LayoutMetrics {
   return {

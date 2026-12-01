@@ -7,10 +7,10 @@ interface Props {
   size?: 'default' | 'sm'
 }
 
-export const PRESET_LABELS: Record<SizePreset, string> = { small: '작게', normal: '보통', large: '크게' }
-const ORDER: SizePreset[] = ['small', 'normal', 'large']
+export const PRESET_LABELS: Record<SizePreset, string> = { small: '작게', normal: '보통', large: '크게', xlarge: '아주 크게' }
+const ORDER: SizePreset[] = ['small', 'normal', 'large', 'xlarge']
 
-/** 보통 / 크게 / 작게 — the one layout knob the user turns. */
+/** 작게 / 보통 / 크게 / 아주 크게 — the one layout knob the user turns. */
 export function SizePresetToggle({ value, onChange, size = 'default' }: Props) {
   return (
     <ToggleGroup

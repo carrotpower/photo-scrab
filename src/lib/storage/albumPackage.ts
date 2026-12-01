@@ -20,7 +20,7 @@ interface PackageJson {
   photos: PackagePhoto[]
 }
 
-const SIZE_PRESETS: SizePreset[] = ['normal', 'large', 'small']
+const SIZE_PRESETS: SizePreset[] = ['normal', 'large', 'small', 'xlarge']
 
 /** One album as a zip: album.json + photos/<id>.jpg + thumbs/<id>.jpg. */
 export async function exportAlbumPackage(albumId: string): Promise<Blob> {

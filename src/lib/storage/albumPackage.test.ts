@@ -23,7 +23,7 @@ beforeEach(async () => {
 
 describe('album package', () => {
   it('round-trips an album with new ids and same content', async () => {
-    const a = await createAlbum('경주 여행', 'large')
+    const a = await createAlbum('경주 여행', 'xlarge')
     const [p1, p2] = await addPhotos(a.id, [imp('1', '2026-11-14T09:00:00', 1), imp('2', null, 2)])
     await updatePhoto(p1.id, { comment: '첨성대 앞' })
     await updateAlbum(a.id, { photoOrder: [p2.id, p1.id], manuallyOrdered: true })
@@ -39,7 +39,7 @@ describe('album package', () => {
     const b = await importAlbumPackage(zip)
     expect(b.id).not.toBe(a.id)
     expect(b.title).toBe('경주 여행')
-    expect(b.sizePreset).toBe('large')
+    expect(b.sizePreset).toBe('xlarge')
     expect(b.manuallyOrdered).toBe(true)
     expect(b.photoOrder).toHaveLength(2)
     expect(b.photoOrder).not.toContain(p1.id)
