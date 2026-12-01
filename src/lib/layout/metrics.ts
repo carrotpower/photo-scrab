@@ -27,13 +27,21 @@ export interface LayoutMetrics {
   maxPerRow: 3
   /** How far the last row may grow above baseRowH to reach full width. */
   maxStretch: 1.25
-  /** DP cost added to a single-photo row that is not the last row. */
-  singlePenalty: 4
+  /** Cost weight when a row ends up shorter than baseRowH; shrinking hurts more than growing. */
+  shrinkWeight: 6
+  /** Cost weight when a row ends up taller than baseRowH. */
+  growWeight: 0.2
+  /** Cost added per single-photo row that is not the last row. */
+  singlePenalty: 0.18
+  /** Cost added to a single-photo last row. */
+  lastSinglePenalty: 0.05
   /** Minimum free width beside a lone photo for its comment to sit at the side. */
   minSideComment: 30
 }
 
-const BASE_ROW_H: Record<SizePreset, number> = { normal: 65, large: 85, small: 50 }
+// A row of landscapes is as tall as the page width allows (2 per row ≈ 68mm, 3 per row ≈ 44mm),
+// so each preset is tuned so its base height lands on a different count per row.
+const BASE_ROW_H: Record<SizePreset, number> = { normal: 65, large: 85, small: 44 }
 
 export function metricsFor(preset: SizePreset): LayoutMetrics {
   return {
@@ -50,7 +58,10 @@ export function metricsFor(preset: SizePreset): LayoutMetrics {
     photoGap: 5,
     maxPerRow: 3,
     maxStretch: 1.25,
-    singlePenalty: 4,
+    shrinkWeight: 6,
+    growWeight: 0.2,
+    singlePenalty: 0.18,
+    lastSinglePenalty: 0.05,
     minSideComment: 30,
   }
 }

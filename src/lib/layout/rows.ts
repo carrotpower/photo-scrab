@@ -33,6 +33,11 @@ interface Candidate {
  * keeps the photos' order, a row's photos share one height, and rows are
  * stretched or shrunk to fill the content width. A dynamic program picks the
  * split whose row heights stay closest to the preset's base height.
+ *
+ * Costs are counted per photo, not per row, so a split into more rows is not
+ * penalised just for having more rows. Shrinking below the base height costs
+ * more than growing above it: that is what makes "large" prefer one landscape
+ * per row where "normal" packs two.
  */
 export function breakIntoRows(photos: PhotoAspect[], m: LayoutMetrics): Row[] {
   const n = photos.length
@@ -65,12 +70,13 @@ export function breakIntoRows(photos: PhotoAspect[], m: LayoutMetrics): Row[] {
 function buildRow(group: PhotoAspect[], isLast: boolean, m: LayoutMetrics): Candidate {
   const W = contentWidth(m)
   const H0 = m.baseRowH
-  const cost = (h: number) => ((h - H0) / H0) ** 2
+  const cost = (h: number) => (h < H0 ? m.shrinkWeight : m.growWeight) * ((h - H0) / H0) ** 2
 
   if (group.length === 1) {
+    // A lone photo grows to the same 1.25x cap the last row gets, so it does not look lost.
     const { id, aspect } = group[0]
-    let w = aspect * H0
-    let photoH = H0
+    let photoH = H0 * m.maxStretch
+    let w = aspect * photoH
     if (w > W) {
       w = W
       photoH = W / aspect
@@ -78,7 +84,7 @@ function buildRow(group: PhotoAspect[], isLast: boolean, m: LayoutMetrics): Cand
     const wideComment = W - w - m.photoGap >= m.minSideComment
     return {
       row: { photos: [{ id, x: 0, w }], photoH, width: w, wideComment },
-      cost: isLast ? 0.25 : m.singlePenalty,
+      cost: cost(photoH) + (isLast ? m.lastSinglePenalty : m.singlePenalty),
     }
   }
 
@@ -98,6 +104,6 @@ function buildRow(group: PhotoAspect[], isLast: boolean, m: LayoutMetrics): Cand
 
   return {
     row: { photos: placed, photoH, width, wideComment: false },
-    cost: cost(photoH),
+    cost: group.length * cost(photoH),
   }
 }

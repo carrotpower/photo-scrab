@@ -14,7 +14,7 @@ describe('metricsFor', () => {
 
   it('large and small presets change only baseRowH', () => {
     expect(metricsFor('large').baseRowH).toBe(85)
-    expect(metricsFor('small').baseRowH).toBe(50)
+    expect(metricsFor('small').baseRowH).toBe(44)
     expect(contentWidth(metricsFor('large'))).toBe(186)
     expect(bodyHeight(metricsFor('small'))).toBe(249)
   })

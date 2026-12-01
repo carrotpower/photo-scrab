@@ -45,7 +45,7 @@ describe('editorStore', () => {
     await useEditorStore.getState().load(a.id)
     useEditorStore.getState().setPreset('small')
     expect(useEditorStore.getState().album!.sizePreset).toBe('small')
-    expect(selectPages(useEditorStore.getState())[0].photos[0].photo.h).toBe(50)
+    expect(selectPages(useEditorStore.getState())[0].photos[0].photo.h).toBe(44 * 1.25) // 한 장짜리 줄은 기준의 1.25배
     await settle()
     expect((await getAlbum(a.id))!.sizePreset).toBe('small')
   })

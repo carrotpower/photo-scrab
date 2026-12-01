@@ -35,21 +35,21 @@ describe('breakIntoRows', () => {
     expect(rows.slice(0, -1).every((r) => r.photos.length >= 2)).toBe(true)
   })
 
-  it('any single-photo row is a wide-comment row at base height', () => {
+  it('any single-photo row is a wide-comment row at 1.25x base height', () => {
     const rows = breakIntoRows([...ph(5, L), { id: 'z', aspect: P }], m)
     for (const r of rows.filter((r) => r.photos.length === 1)) {
       expect(r.wideComment).toBe(true)
-      expect(r.photoH).toBe(65)
+      expect(r.photoH).toBe(65 * 1.25)
     }
   })
 
-  it('a lone photo album is a wide-comment row at base height', () => {
+  it('a lone photo album is a wide-comment row at 1.25x base height', () => {
     const rows = breakIntoRows([{ id: 'only', aspect: L }], m)
     expect(rows).toHaveLength(1)
-    expect(rows[0].photoH).toBe(65)
+    expect(rows[0].photoH).toBe(65 * 1.25)
     expect(rows[0].wideComment).toBe(true)
-    expect(rows[0].photos[0].w).toBeCloseTo(L * 65, 3)
-    expect(rows[0].width).toBeCloseTo(L * 65, 3)
+    expect(rows[0].photos[0].w).toBeCloseTo(L * 65 * 1.25, 3)
+    expect(rows[0].width).toBeCloseTo(L * 65 * 1.25, 3)
   })
 
   it('single wide panorama is capped to content width and comment goes below', () => {
@@ -82,5 +82,31 @@ describe('breakIntoRows', () => {
     const input = [L, P, L, L, P, P, P, L, 1.0, P, L].map((a, i) => ({ id: `i${i}`, aspect: a }))
     const ids = breakIntoRows(input, m).flatMap((r) => r.photos.map((p) => p.id))
     expect(ids).toEqual(input.map((p) => p.id))
+  })
+
+  describe('presets change how many landscapes share a row', () => {
+    it('large: landscapes go one per row at 1.25x base height with a side comment', () => {
+      const rows = breakIntoRows(ph(4, L), metricsFor('large'))
+      expect(rows.map((r) => r.photos.length)).toEqual([1, 1, 1, 1])
+      for (const r of rows) {
+        expect(r.photoH).toBeCloseTo(85 * 1.25, 3) // 106.25mm → 폭 141.7mm
+        expect(r.wideComment).toBe(true)
+      }
+    })
+
+    it('large: portraits still go two per row', () => {
+      const rows = breakIntoRows(ph(4, P), metricsFor('large'))
+      expect(rows.map((r) => r.photos.length)).toEqual([2, 2])
+    })
+
+    it('normal: landscapes go two per row', () => {
+      expect(breakIntoRows(ph(6, L), metricsFor('normal')).map((r) => r.photos.length)).toEqual([2, 2, 2])
+    })
+
+    it('small: landscapes go three per row', () => {
+      const rows = breakIntoRows(ph(6, L), metricsFor('small'))
+      expect(rows.map((r) => r.photos.length)).toEqual([3, 3])
+      expect(rows[0].photoH).toBeCloseTo((186 - 10) / (3 * L), 3) // 44mm
+    })
   })
 })
