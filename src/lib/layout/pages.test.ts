@@ -28,7 +28,7 @@ describe('paginate', () => {
   })
 
   it('first row starts at bodyTop and date box sits above the photo', () => {
-    const [page] = paginate([row(2, 65), row(2, 65)], m)
+    const [page] = paginate([row(2, 65)], m) // 반도 안 찬 마지막 페이지 → 채움 없음
     const p = page.photos[0]
     expect(p.dateBox.y).toBe(36)
     expect(p.dateBox.h).toBe(4)
@@ -42,16 +42,17 @@ describe('paginate', () => {
     expect(page.photos[1].photo.x).toBe(12 + 60)
   })
 
-  it('leftover space grows comment boxes up to 30mm then spreads into row gaps', () => {
-    // 2줄: 사용 = 2*(4+65+20) + 6 = 184, 남음 65 → 코멘트 각 +10 (20→30, 20 소모) → 남은 45는 줄 사이 간격 하나에 추가
+  it('leftover space grows comment boxes up to 30mm, then is shared equally by the top, the row gaps and the bottom', () => {
+    // 2줄: 사용 = 2*(4+65+20) + 6 = 184, 남음 65 → 코멘트 각 +10 (20→30, 20 소모) → 남은 45를 위·줄 사이·아래 세 곳에 15씩
     const [page] = paginate([row(2, 65), row(2, 65)], m)
     const top = page.photos[0]
     const bottom = page.photos[2]
+    expect(top.dateBox.y).toBeCloseTo(36 + 15, 6)
     expect(top.commentBox.h).toBeCloseTo(30, 6)
     expect(top.commentLines).toBe(3)
     expect(bottom.commentBox.h).toBeCloseTo(30, 6)
-    expect(bottom.dateBox.y).toBeCloseTo(36 + 4 + 65 + 30 + 6 + 45, 6)
-    expect(bottom.commentBox.y + bottom.commentBox.h).toBeCloseTo(36 + 249, 6) // 본문 바닥에 닿음
+    expect(bottom.dateBox.y).toBeCloseTo(36 + 15 + 4 + 65 + 30 + 6 + 15, 6)
+    expect(bottom.commentBox.y + bottom.commentBox.h).toBeCloseTo(36 + 249 - 15, 6) // 아래에도 15mm
   })
 
   it('a last page less than half full is top-aligned with base sizes', () => {

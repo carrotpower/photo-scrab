@@ -25,8 +25,9 @@ function baseRowHeight(row: Row, m: LayoutMetrics): number {
 
 /**
  * Pack rows onto pages in order, then fill each page's leftover height by
- * growing the below-photo comment boxes (up to commentHMax) and spreading what
- * remains into the gaps between rows. The final page is left top-aligned at
+ * growing the below-photo comment boxes (up to commentHMax) and sharing what
+ * remains equally between the top, the gaps between rows and the bottom, so the
+ * rows sit centred instead of drifting apart. The final page is left top-aligned at
  * base sizes when it is less than half full.
  */
 export function paginate(rows: Row[], m: LayoutMetrics): Page[] {
@@ -69,17 +70,21 @@ function placeRows(group: Row[], isLastPage: boolean, m: LayoutMetrics): PlacedP
 
   let commentH = m.commentH
   let rowGap = m.rowGap
+  let topOffset = 0
   if (fill) {
     const belowCount = group.filter((r) => !r.wideComment).length
     const grow = belowCount > 0 ? Math.min(m.commentHMax - m.commentH, leftover / belowCount) : 0
     commentH = m.commentH + grow
     const remaining = leftover - grow * belowCount
-    if (group.length > 1) rowGap = m.rowGap + remaining / (group.length - 1)
+    // One share above the first row, one in each gap, one below the last row.
+    const share = remaining / (group.length + 1)
+    topOffset = share
+    rowGap = m.rowGap + share
   }
   const commentLines = linesFor(commentH, m)
 
   const placed: PlacedPhoto[] = []
-  let y = bodyTop(m)
+  let y = bodyTop(m) + topOffset
   group.forEach((row, i) => {
     if (i > 0) y += rowGap
     const photoY = y + m.dateH
