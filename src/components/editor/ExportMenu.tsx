@@ -8,7 +8,7 @@ import { Progress, ProgressIndicator, ProgressTrack } from '@/components/ui/prog
 import { downloadBlob, exportFileName } from '@/lib/download'
 import { loadFontBytes } from '@/lib/font'
 import { metricsFor } from '@/lib/layout'
-import { renderAlbumPdf, type RenderPhoto } from '@/lib/pdf/render'
+import type { RenderPhoto } from '@/lib/pdf/render'
 import { exportAlbumPackage } from '@/lib/storage/albumPackage'
 import { selectPages, useEditorStore } from '@/state/editorStore'
 
@@ -25,7 +25,8 @@ export function SavePdfButton() {
     if (!s.album || s.photos.length === 0) return
     setBusy(true)
     try {
-      const fontBytes = await loadFontBytes()
+      // pdf-lib is only needed here, so it stays out of the initial bundle.
+      const [{ renderAlbumPdf }, fontBytes] = await Promise.all([import('@/lib/pdf/render'), loadFontBytes()])
       const photos = new Map<string, RenderPhoto>()
       for (const p of s.photos) {
         photos.set(p.id, {

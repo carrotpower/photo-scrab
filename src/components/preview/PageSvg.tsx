@@ -2,7 +2,7 @@ import { memo } from 'react'
 import { pageNumberBox, titleBox, type Box, type LayoutMetrics, type Page } from '@/lib/layout'
 import { formatCaptured } from '@/lib/model/format'
 import { underlineYs } from '@/lib/pdf/draw'
-import { COMMENT_INSET, COMMENT_PT, DATE_PT, PAGE_NUMBER_PT, TITLE_PT } from '@/lib/pdf/render'
+import { COMMENT_INSET, COMMENT_PT, DATE_PT, PAGE_NUMBER_PT, TITLE_PT } from '@/lib/text/typography'
 import { fitLines, fitSingleLine, PT_PER_MM, type TextMeasurer } from '@/lib/text/measure'
 
 export interface PreviewPhoto {

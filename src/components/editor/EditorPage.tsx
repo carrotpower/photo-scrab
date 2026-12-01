@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { ImagesIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
 import { EmptyState } from '@/components/common/EmptyState'
+import { SizePresetToggle } from '@/components/common/SizePresetToggle'
 import { PagePreviewList } from '@/components/preview/PagePreviewList'
 import type { PreviewPhoto } from '@/components/preview/PageSvg'
 import { loadMeasurer } from '@/lib/font'
@@ -86,7 +89,7 @@ export function EditorPage() {
             />
           </div>
         </aside>
-        <section className="min-w-0 flex-1" aria-label="페이지 미리보기">
+        <section className="min-w-0 flex-1 pb-20 md:pb-0" aria-label="페이지 미리보기">
           {photos.length === 0 ? (
             <EmptyState title="사진을 추가해 주세요" description="사진이 들어오면 페이지가 바로 짜여요." />
           ) : (
@@ -101,6 +104,34 @@ export function EditorPage() {
             />
           )}
         </section>
+      </div>
+
+      {/* Phone: the prints live in a bottom drawer */}
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-rule bg-background/95 p-3 backdrop-blur md:hidden">
+        <Drawer>
+          <DrawerTrigger render={<Button variant="outline" className="w-full" />}>
+            <ImagesIcon data-icon="inline-start" /> 사진 {photos.length}장 · 순서 바꾸기
+          </DrawerTrigger>
+          <DrawerContent className="max-h-[80dvh]">
+            <DrawerHeader className="flex-row items-center justify-between">
+              <div>
+                <DrawerTitle>사진</DrawerTitle>
+                <DrawerDescription>길게 눌러 끌면 순서가 바뀌어요. 누르면 코멘트를 써요.</DrawerDescription>
+              </div>
+              <SizePresetToggle value={album.sizePreset} onChange={setPreset} size="sm" />
+            </DrawerHeader>
+            <div className="overflow-x-auto px-4 pb-6">
+              <PhotoStrip
+                photos={photos}
+                thumbUrls={thumbUrls}
+                selectedId={selectedId}
+                orientation="horizontal"
+                onSelect={setSelectedId}
+                onReorder={reorder}
+              />
+            </div>
+          </DrawerContent>
+        </Drawer>
       </div>
     </div>
   )

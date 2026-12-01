@@ -1,5 +1,5 @@
 import type { Box } from '@/lib/layout'
-import { COMMENT_INSET, COMMENT_PT } from '@/lib/pdf/render'
+import { COMMENT_INSET, COMMENT_PT } from '@/lib/text/typography'
 import { fitLines, type TextMeasurer } from '@/lib/text/measure'
 
 export interface CommentCheck {

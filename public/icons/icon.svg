@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 포토스크랩: a sheet on the desk with one photo and two handwriting lines -->
+  <rect width="512" height="512" rx="96" fill="#1e8f5e"/>
+  <rect x="116" y="76" width="280" height="360" rx="6" fill="#ffffff"/>
+  <rect x="148" y="112" width="216" height="162" rx="4" fill="#1e8f5e" opacity="0.85"/>
+  <rect x="148" y="112" width="216" height="162" rx="4" fill="url(#g)"/>
+  <rect x="148" y="318" width="216" height="10" rx="5" fill="#c8c8c8"/>
+  <rect x="148" y="366" width="150" height="10" rx="5" fill="#c8c8c8"/>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7fd3a8"/>
+      <stop offset="1" stop-color="#1e8f5e"/>
+    </linearGradient>
+  </defs>
+</svg>

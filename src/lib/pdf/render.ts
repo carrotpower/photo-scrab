@@ -3,6 +3,7 @@ import { pdfLibFontkit } from './fontkitAdapter'
 import { pageNumberBox, titleBox, type Box, type LayoutMetrics, type Page } from '@/lib/layout'
 import { formatCaptured } from '@/lib/model/format'
 import { createMeasurer, fitLines, fitSingleLine, type TextMeasurer } from '@/lib/text/measure'
+import { COMMENT_INSET, COMMENT_PT, DATE_PT, PAGE_NUMBER_PT, TITLE_PT } from '@/lib/text/typography'
 import { mmToPt, pdfY, underlineYs } from './draw'
 
 export interface RenderPhoto {
@@ -24,12 +25,7 @@ export const MUTED_COLOR = rgb(0x77 / 255, 0x77 / 255, 0x77 / 255)
 export const RULE_COLOR = rgb(0xc8 / 255, 0xc8 / 255, 0xc8 / 255)
 export const RULE_WIDTH_PT = 0.3
 
-export const TITLE_PT = { max: 20, min: 12 }
-export const COMMENT_PT = { max: 10, min: 7 }
-export const DATE_PT = 7
-export const PAGE_NUMBER_PT = 9
-/** Horizontal breathing room inside a comment box, mm (1mm each side). */
-export const COMMENT_INSET = 1
+export { TITLE_PT, COMMENT_PT, DATE_PT, PAGE_NUMBER_PT, COMMENT_INSET }
 
 interface Ctx {
   page: PDFPage
