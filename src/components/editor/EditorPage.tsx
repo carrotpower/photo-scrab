@@ -8,6 +8,8 @@ import { loadMeasurer } from '@/lib/font'
 import { metricsFor } from '@/lib/layout'
 import type { TextMeasurer } from '@/lib/text/measure'
 import { selectPages, useEditorStore } from '@/state/editorStore'
+import { EditorActions } from './EditorActions'
+import { PhotoEditDialog } from './PhotoEditDialog'
 import { PhotoStrip } from './PhotoStrip'
 import { TopBar } from './TopBar'
 
@@ -58,7 +60,14 @@ export function EditorPage() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <TopBar title={album.title} onTitleChange={setTitle} preset={album.sizePreset} onPresetChange={setPreset} />
+      <TopBar
+        title={album.title}
+        onTitleChange={setTitle}
+        preset={album.sizePreset}
+        onPresetChange={setPreset}
+        actions={<EditorActions />}
+      />
+      <PhotoEditDialog photoId={selectedId} pages={pages} measurer={measurer} onClose={() => setSelectedId(null)} />
       <div className="mx-auto flex w-full max-w-[1400px] flex-1 gap-6 px-3 py-6 sm:px-5">
         <aside className="hidden w-44 shrink-0 md:block" aria-label="사진 목록">
           <div className="sticky top-16 max-h-[calc(100dvh-5rem)] overflow-y-auto pr-1">

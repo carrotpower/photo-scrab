@@ -80,12 +80,12 @@ function StripItem({
         'relative touch-none select-none ' +
         (isDragging ? 'z-10 opacity-80' : '')
       }
-      {...attributes}
-      {...listeners}
     >
       <button
         type="button"
         onClick={onSelect}
+        {...attributes}
+        {...listeners}
         className={
           'paper block w-full overflow-hidden p-1.5 text-left outline-none transition-shadow focus-visible:ring-3 focus-visible:ring-ring/50 ' +
           (selected ? 'ring-2 ring-primary' : '')
