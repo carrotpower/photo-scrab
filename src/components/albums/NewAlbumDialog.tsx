@@ -83,7 +83,7 @@ export function NewAlbumDialog({ open, onOpenChange, onCreated }: Props) {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="비워 두면 손으로 쓸 수 있어요"
-                maxLength={60}
+                maxLength={40}
                 autoFocus
               />
             </label>

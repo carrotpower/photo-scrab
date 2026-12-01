@@ -18,8 +18,10 @@ export const NO_DATE = '날짜 없음'
 
 /** The stack of prints beside the desk: drag to reorder, tap to edit. */
 export function PhotoStrip({ photos, thumbUrls, selectedId, orientation = 'vertical', onSelect, onReorder }: Props) {
+  const vertical = orientation === 'vertical'
+  // Desktop strip: drag after 6px. Phone strip: long-press to drag so a swipe still scrolls the row.
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(PointerSensor, { activationConstraint: vertical ? { distance: 6 } : { delay: 150, tolerance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
@@ -31,7 +33,6 @@ export function PhotoStrip({ photos, thumbUrls, selectedId, orientation = 'verti
     onReorder(ids.indexOf(String(active.id)), ids.indexOf(String(over.id)))
   }
 
-  const vertical = orientation === 'vertical'
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
       <SortableContext items={ids} strategy={vertical ? verticalListSortingStrategy : horizontalListSortingStrategy}>
@@ -76,8 +77,8 @@ function StripItem({
       ref={setNodeRef}
       style={style}
       className={
-        (vertical ? 'w-full ' : 'w-28 shrink-0 ') +
-        'relative touch-none select-none ' +
+        (vertical ? 'w-full touch-none ' : 'w-28 shrink-0 touch-pan-x ') +
+        'relative select-none ' +
         (isDragging ? 'z-10 opacity-80' : '')
       }
     >

@@ -121,7 +121,7 @@ B 방식으로 포장할 수 있어 길이 막히지 않는다. 사용자가 "�
 - HEIC: iPhone Safari는 파일 선택 시 JPEG로 자동 변환해 주므로 그대로 받는다.
   Android/PC Chrome에서 HEIC 파일이 들어오면 `heic2any`(wasm)로 변환한다. 느릴 수 있어
   진행 표시를 보여 준다.
-- PDF 생성: `pdf-lib` + `@pdf-lib/fontkit`으로 한글 폰트 임베딩. mm 단위로
+- PDF 생성: `pdf-lib`(한글 폰트 임베딩은 fontkit 3 어댑터, 아래 폰트 항목 참고). mm 단위로
   정확히 그린다. 브라우저 인쇄 기능은 브라우저마다 여백이 달라 쓰지 않는다.
 - 한글 폰트: Pretendard (OFL). 전체 폰트 파일(Pretendard-Regular.ttf, 약 2.7MB —
   pdf-lib가 CFF 기반 OTF를 읽지 못해 TTF를 쓴다)을 앱과 함께 배포해 PWA가 한 번

@@ -3,7 +3,7 @@ import { pageNumberBox, titleBox, type Box, type LayoutMetrics, type Page } from
 import { formatCaptured } from '@/lib/model/format'
 import { underlineYs } from '@/lib/pdf/draw'
 import { COMMENT_INSET, COMMENT_PT, DATE_PT, PAGE_NUMBER_PT, TITLE_PT } from '@/lib/text/typography'
-import { fitLines, fitSingleLine, PT_PER_MM, type TextMeasurer } from '@/lib/text/measure'
+import { fitLinesOrTruncate, fitSingleLine, PT_PER_MM, truncateToWidth, type TextMeasurer } from '@/lib/text/measure'
 
 export interface PreviewPhoto {
   thumbUrl: string
@@ -60,7 +60,7 @@ export const PageSvg = memo(function PageSvg({
         <line x1={tBox.x} y1={tBox.y + tBox.h - 1} x2={tBox.x + tBox.w} y2={tBox.y + tBox.h - 1} stroke={RULE} strokeWidth={RULE_W} />
       ) : (
         <text x={tBox.x} y={tBox.y + tBox.h / 2} fontSize={pt(titleSize)} fill={INK} dominantBaseline="central">
-          {title}
+          {measurer ? truncateToWidth(title, tBox.w, titleSize, measurer) : title}
         </text>
       )}
       <text x={nBox.x + nBox.w} y={nBox.y + nBox.h / 2} fontSize={pt(PAGE_NUMBER_PT)} fill={MUTED} textAnchor="end" dominantBaseline="central">
@@ -134,9 +134,10 @@ function CommentArea({
       </>
     )
   }
-  const fitted =
-    (measurer ? fitLines(comment, box.w - 2 * COMMENT_INSET, lines, COMMENT_PT.max, COMMENT_PT.min, measurer) : null) ??
-    { sizePt: measurer ? COMMENT_PT.min : COMMENT_PT.max, lines: comment.split('\n').slice(0, lines) }
+  // Same rule as the PDF: never draw outside the box; without a measurer (font still loading) show raw lines.
+  const fitted = measurer
+    ? fitLinesOrTruncate(comment, box.w - 2 * COMMENT_INSET, lines, COMMENT_PT.max, COMMENT_PT.min, measurer)
+    : { sizePt: COMMENT_PT.max, lines: comment.split('\n').slice(0, lines) }
   return (
     <>
       {fitted.lines.map((line, i) =>

@@ -107,3 +107,36 @@ function wrap(text: string, maxW: number, sizePt: number, tm: TextMeasurer, maxL
   }
   return out
 }
+
+export interface FittedOrTruncated extends FittedText {
+  /** True when the text was cut to fit; the renderer must never draw outside the box. */
+  truncated: boolean
+}
+
+/**
+ * Like fitLines, but never fails: text that cannot fit is wrapped at minPt and
+ * cut to `maxLines` lines, each guaranteed to be within `maxWidthMm`.
+ */
+export function fitLinesOrTruncate(
+  text: string,
+  maxWidthMm: number,
+  maxLines: number,
+  maxPt: number,
+  minPt: number,
+  tm: TextMeasurer,
+): FittedOrTruncated {
+  const fitted = fitLines(text, maxWidthMm, maxLines, maxPt, minPt, tm)
+  if (fitted) return { ...fitted, truncated: false }
+  const all = wrap(text, maxWidthMm, minPt, tm, Number.POSITIVE_INFINITY) ?? []
+  return { sizePt: minPt, lines: all.slice(0, maxLines), truncated: true }
+}
+
+const ELLIPSIS = '…'
+
+/** Cut `text` with an ellipsis so it fits `maxWidthMm` at `sizePt`; fitting text is returned unchanged. */
+export function truncateToWidth(text: string, maxWidthMm: number, sizePt: number, tm: TextMeasurer): string {
+  if (tm.widthMm(text, sizePt) <= maxWidthMm) return text
+  let cut = text.length
+  while (cut > 0 && tm.widthMm(text.slice(0, cut) + ELLIPSIS, sizePt) > maxWidthMm) cut--
+  return text.slice(0, cut) + ELLIPSIS
+}

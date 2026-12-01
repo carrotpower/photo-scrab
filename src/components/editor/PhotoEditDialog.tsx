@@ -96,7 +96,7 @@ export function PhotoEditDialog({ photoId, pages, measurer, onClose }: Props) {
                   <span className="flex items-center justify-between text-sm font-medium">
                     코멘트
                     <span className="text-xs font-normal text-muted-foreground" aria-live="polite">
-                      {full ? COMMENT_FULL : check?.shrunk ? COMMENT_SHRUNK : placed ? `${placed.commentLines}줄` : ''}
+                      {full || (check && !check.fits) ? COMMENT_FULL : check?.shrunk ? COMMENT_SHRUNK : placed ? `${placed.commentLines}줄` : ''}
                     </span>
                   </span>
                   <Textarea

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
-import { createMeasurer, fitSingleLine, fitLines, PT_PER_MM } from './measure'
+import { createMeasurer, fitSingleLine, fitLines, fitLinesOrTruncate, truncateToWidth, PT_PER_MM } from './measure'
 
 const tm = createMeasurer(new Uint8Array(readFileSync('public/fonts/Pretendard-Regular.ttf')))
 
@@ -73,5 +73,41 @@ describe('fitLines', () => {
 
   it('empty text → one empty line at maxPt', () => {
     expect(fitLines('', 80, 2, 10, 7, tm)).toEqual({ sizePt: 10, lines: [''] })
+  })
+})
+
+describe('fitLinesOrTruncate', () => {
+  it('returns the normal fit when the text fits', () => {
+    const r = fitLinesOrTruncate('첨성대 앞에서', 80, 2, 10, 7, tm)
+    expect(r).toEqual({ sizePt: 10, lines: ['첨성대 앞에서'], truncated: false })
+  })
+
+  it('wraps at the minimum size and cuts to the line count when it cannot fit', () => {
+    const text = '첨성대 앞에서 아이와 함께 찍은 사진 '.repeat(6)
+    const r = fitLinesOrTruncate(text, 53, 2, 10, 7, tm)
+    expect(r.truncated).toBe(true)
+    expect(r.sizePt).toBe(7)
+    expect(r.lines).toHaveLength(2)
+    for (const line of r.lines) expect(tm.widthMm(line, 7)).toBeLessThanOrEqual(53)
+  })
+
+  it('never draws outside the box even for an unbreakable string', () => {
+    const r = fitLinesOrTruncate('가'.repeat(400), 40, 3, 10, 7, tm)
+    expect(r.lines).toHaveLength(3)
+    for (const line of r.lines) expect(tm.widthMm(line, 7)).toBeLessThanOrEqual(40)
+  })
+})
+
+describe('truncateToWidth', () => {
+  it('leaves fitting text alone', () => {
+    expect(truncateToWidth('경주 여행', 166, 12, tm)).toBe('경주 여행')
+  })
+
+  it('cuts with an ellipsis so the result fits', () => {
+    const long = '가'.repeat(60)
+    const r = truncateToWidth(long, 166, 12, tm)
+    expect(r.endsWith('…')).toBe(true)
+    expect(r.length).toBeLessThan(60)
+    expect(tm.widthMm(r, 12)).toBeLessThanOrEqual(166)
   })
 })

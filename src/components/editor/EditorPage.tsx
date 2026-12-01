@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ImagesIcon } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { checkTitle } from '@/lib/editor/commentFit'
+
+export const TITLE_FULL = '제목이 너무 길어요. 한 줄에 들어가는 만큼만 쓸 수 있어요'
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
 import { EmptyState } from '@/components/common/EmptyState'
 import { SizePresetToggle } from '@/components/common/SizePresetToggle'
@@ -66,7 +70,14 @@ export function EditorPage() {
     <div className="flex min-h-dvh flex-col">
       <TopBar
         title={album.title}
-        onTitleChange={setTitle}
+        onTitleChange={(next) => {
+          // Same gate as comments: a title that would not fit the title box even at 12pt cannot grow further.
+          if (!checkTitle(next, measurer).fits && next.length > album.title.length) {
+            toast.warning(TITLE_FULL, { id: 'title-full' })
+            return
+          }
+          setTitle(next)
+        }}
         preset={album.sizePreset}
         onPresetChange={setPreset}
         actions={

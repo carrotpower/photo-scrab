@@ -101,6 +101,14 @@ await phone.screenshot({ path: `${shots}/06-editor-phone.png`, fullPage: false }
 await phone.getByRole('button', { name: /순서 바꾸기/ }).click()
 await phone.waitForTimeout(700)
 await phone.screenshot({ path: `${shots}/07-editor-phone-drawer.png`, fullPage: false })
+const touch = await phone.evaluate(() => {
+  // The desktop strip is still in the DOM (display:none); the drawer's strip is the last one.
+  const lists = document.querySelectorAll('ol[aria-label="사진 순서"]')
+  const li = lists[lists.length - 1]?.querySelector('li')
+  const row = li?.parentElement?.parentElement
+  return { touchAction: li ? getComputedStyle(li).touchAction : null, scrollable: row ? row.scrollWidth > row.clientWidth : false }
+})
+console.log(`phone strip touch-action: ${touch.touchAction}, horizontally scrollable: ${touch.scrollable}`)
 
 await browser.close()
 console.log(errors.length ? `ERRORS:\n${errors.join('\n')}` : 'no page errors')

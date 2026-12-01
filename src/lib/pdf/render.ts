@@ -2,7 +2,7 @@ import { PDFDocument, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
 import { pdfLibFontkit } from './fontkitAdapter'
 import { pageNumberBox, titleBox, type Box, type LayoutMetrics, type Page } from '@/lib/layout'
 import { formatCaptured } from '@/lib/model/format'
-import { createMeasurer, fitLines, fitSingleLine, type TextMeasurer } from '@/lib/text/measure'
+import { createMeasurer, fitLinesOrTruncate, fitSingleLine, truncateToWidth, type TextMeasurer } from '@/lib/text/measure'
 import { COMMENT_INSET, COMMENT_PT, DATE_PT, PAGE_NUMBER_PT, TITLE_PT } from '@/lib/text/typography'
 import { mmToPt, pdfY, underlineYs } from './draw'
 
@@ -73,8 +73,9 @@ function drawTitle({ page, font, tm, m }: Ctx, title: string) {
     return
   }
   const size = fitSingleLine(title, box.w, TITLE_PT.max, TITLE_PT.min, tm) ?? TITLE_PT.min
+  const text = truncateToWidth(title, box.w, size, tm)
   const baselineY = box.y + box.h / 2 + capHeightMm(size) / 2
-  page.drawText(title, { x: mmToPt(box.x), y: pdfY(m.pageH, baselineY, 0), size, font, color: TEXT_COLOR })
+  page.drawText(text, { x: mmToPt(box.x), y: pdfY(m.pageH, baselineY, 0), size, font, color: TEXT_COLOR })
 }
 
 function drawPageNumber({ page, font, tm, m }: Ctx, n: number, total: number) {
@@ -104,9 +105,8 @@ function drawComment({ page, font, tm, m }: Ctx, box: Box, lines: number, commen
     for (const y of ys) drawRule(page, box.x, y, box.w)
     return
   }
-  const fitted =
-    fitLines(comment, box.w - 2 * COMMENT_INSET, lines, COMMENT_PT.max, COMMENT_PT.min, tm) ??
-    { sizePt: COMMENT_PT.min, lines: comment.split('\n').slice(0, lines) }
+  // Never draws outside the box: text that no longer fits after a reflow is wrapped at 7pt and cut.
+  const fitted = fitLinesOrTruncate(comment, box.w - 2 * COMMENT_INSET, lines, COMMENT_PT.max, COMMENT_PT.min, tm)
   fitted.lines.forEach((line, i) => {
     if (i >= ys.length) return
     page.drawText(line, {
