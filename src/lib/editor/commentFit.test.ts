@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
 import { createMeasurer } from '@/lib/text/measure'
-import { checkComment, checkTitle, fromDatetimeLocal, toDatetimeLocal } from './commentFit'
+import { checkComment, checkTitle, fromDatetimeLocal, overflowingIds, toDatetimeLocal } from './commentFit'
+import type { Page } from '@/lib/layout'
 
 const tm = createMeasurer(new Uint8Array(readFileSync('public/fonts/Pretendard-Regular.ttf')))
 const box = { x: 0, y: 0, w: 80, h: 18 }
@@ -59,5 +60,28 @@ describe('checkTitle', () => {
   it('without a measurer, accepts up to a coarse length', () => {
     expect(checkTitle('가'.repeat(40), null).fits).toBe(true)
     expect(checkTitle('가'.repeat(41), null).fits).toBe(false)
+  })
+
+})
+
+describe('overflowingIds', () => {
+  const placed = (id: string, w: number, lines: number) => ({
+    id,
+    photo: { x: 0, y: 0, w, h: 10 },
+    dateBox: { x: 0, y: 0, w, h: 4 },
+    commentBox: { x: 0, y: 10, w, h: 20 },
+    commentLines: lines,
+    sideComment: false,
+  })
+  const pages: Page[] = [{ index: 0, photos: [placed('a', 80, 2), placed('b', 20, 1)] }]
+
+  it('lists only the photos whose comment no longer fits its box', () => {
+    const comments = { a: '첨성대 앞에서', b: '첨성대 앞에서 아이와 함께 오래 걸었다' }
+    expect(overflowingIds(pages, comments, tm)).toEqual(['b'])
+  })
+
+  it('ignores empty comments and reports nothing without a measurer', () => {
+    expect(overflowingIds(pages, { a: '', b: '' }, tm)).toEqual([])
+    expect(overflowingIds(pages, { b: '가'.repeat(100) }, null)).toEqual([])
   })
 })

@@ -22,6 +22,8 @@ interface Props {
   onPhotoClick?(id: string): void
   /** Replaces the default `paper` surface class, e.g. when a parent already draws the sheet. */
   className?: string
+  /** Photos whose comment no longer fits; they get a warning mark on the page. */
+  overflowIds?: ReadonlySet<string>
 }
 
 const INK = '#222222'
@@ -44,6 +46,7 @@ export const PageSvg = memo(function PageSvg({
   selectedId,
   onPhotoClick,
   className = 'paper',
+  overflowIds,
 }: Props) {
   const tBox = titleBox(m)
   const nBox = pageNumberBox(m)
@@ -74,6 +77,7 @@ export const PageSvg = memo(function PageSvg({
         const photo = photos[placed.id]
         const date = formatCaptured(photo?.capturedAt ?? null)
         const selected = selectedId === placed.id
+        const overflow = overflowIds?.has(placed.id) ?? false
         return (
           <g
             key={placed.id}
@@ -102,6 +106,14 @@ export const PageSvg = memo(function PageSvg({
                 stroke="var(--accent-green)"
                 strokeWidth={0.8}
               />
+            )}
+            {overflow && (
+              <g aria-label="코멘트가 칸을 넘쳐요">
+                <circle cx={placed.photo.x + placed.photo.w - 4} cy={placed.photo.y + 4} r={3.2} fill="var(--warn-foreground)" />
+                <text x={placed.photo.x + placed.photo.w - 4} y={placed.photo.y + 4.2} fontSize={4.6} fontWeight={600} fill="#ffffff" textAnchor="middle" dominantBaseline="central">
+                  !
+                </text>
+              </g>
             )}
             {date && (
               <text x={placed.dateBox.x} y={placed.dateBox.y + placed.dateBox.h - 0.8} fontSize={pt(DATE_PT)} fill={MUTED}>

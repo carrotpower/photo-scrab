@@ -12,12 +12,14 @@ interface Props {
   orientation?: 'vertical' | 'horizontal'
   onSelect(id: string): void
   onReorder(fromIndex: number, toIndex: number): void
+  /** Photos whose comment no longer fits its box; marked in the strip. */
+  overflowIds?: ReadonlySet<string>
 }
 
 export const NO_DATE = '날짜 없음'
 
 /** The stack of prints beside the desk: drag to reorder, tap to edit. */
-export function PhotoStrip({ photos, thumbUrls, selectedId, orientation = 'vertical', onSelect, onReorder }: Props) {
+export function PhotoStrip({ photos, thumbUrls, selectedId, orientation = 'vertical', onSelect, onReorder, overflowIds }: Props) {
   const vertical = orientation === 'vertical'
   // Desktop strip: drag after 6px. Phone strip: long-press to drag so a swipe still scrolls the row.
   const sensors = useSensors(
@@ -44,6 +46,7 @@ export function PhotoStrip({ photos, thumbUrls, selectedId, orientation = 'verti
               index={i}
               thumbUrl={thumbUrls[p.id]}
               selected={p.id === selectedId}
+              overflow={overflowIds?.has(p.id) ?? false}
               vertical={vertical}
               onSelect={() => onSelect(p.id)}
             />
@@ -59,6 +62,7 @@ function StripItem({
   index,
   thumbUrl,
   selected,
+  overflow,
   vertical,
   onSelect,
 }: {
@@ -66,6 +70,7 @@ function StripItem({
   index: number
   thumbUrl?: string
   selected: boolean
+  overflow: boolean
   vertical: boolean
   onSelect(): void
 }) {
@@ -96,6 +101,11 @@ function StripItem({
       >
         <div className="aspect-[4/3] w-full overflow-hidden bg-muted">
           {thumbUrl && <img src={thumbUrl} alt="" className="h-full w-full object-contain" draggable={false} />}
+          {overflow && (
+            <span className="absolute top-2.5 right-2.5 rounded-full bg-warn-foreground px-1.5 text-[10px] leading-4 font-semibold text-white" title="코멘트가 칸을 넘쳐요">
+              넘침
+            </span>
+          )}
         </div>
         <div className="mt-1 flex items-center justify-between gap-1 text-[11px] leading-4 text-muted-foreground">
           <span className="tabular-nums">{index + 1}</span>

@@ -1,4 +1,4 @@
-import { metricsFor, titleBox, type Box } from '@/lib/layout'
+import { metricsFor, titleBox, type Box, type Page } from '@/lib/layout'
 import { COMMENT_INSET, COMMENT_PT, TITLE_PT } from '@/lib/text/typography'
 import { fitLines, fitSingleLine, type TextMeasurer } from '@/lib/text/measure'
 
@@ -46,4 +46,26 @@ export function checkTitle(title: string, tm: TextMeasurer | null): CommentCheck
   const size = fitSingleLine(title, box.w, TITLE_PT.max, TITLE_PT.min, tm)
   if (size === null) return { fits: false, sizePt: TITLE_PT.min, shrunk: true }
   return { fits: true, sizePt: size, shrunk: size < TITLE_PT.max }
+}
+
+export function overflowMessage(n: number): string {
+  return `코멘트가 칸에 안 들어가는 사진이 ${n}장 있어요`
+}
+
+/**
+ * Photos whose typed comment no longer fits the box the layout gave them —
+ * this happens after a preset change or a photo added/removed, never while
+ * typing (the dialog gates keystrokes). Empty comments never overflow.
+ */
+export function overflowingIds(pages: Page[], comments: Record<string, string>, tm: TextMeasurer | null): string[] {
+  if (!tm) return []
+  const out: string[] = []
+  for (const page of pages) {
+    for (const placed of page.photos) {
+      const text = comments[placed.id] ?? ''
+      if (text.trim() === '') continue
+      if (!checkComment(text, placed.commentBox, placed.commentLines, tm).fits) out.push(placed.id)
+    }
+  }
+  return out
 }

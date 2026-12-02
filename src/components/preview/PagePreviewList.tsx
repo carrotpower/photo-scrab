@@ -10,10 +10,11 @@ interface Props {
   measurer: TextMeasurer | null
   selectedId?: string | null
   onPhotoClick?(id: string): void
+  overflowIds?: ReadonlySet<string>
 }
 
 /** The sheets, stacked on the desk, each scaled to the available width. */
-export function PagePreviewList({ pages, title, photos, metrics, measurer, selectedId, onPhotoClick }: Props) {
+export function PagePreviewList({ pages, title, photos, metrics, measurer, selectedId, onPhotoClick, overflowIds }: Props) {
   return (
     <div className="mx-auto flex w-full max-w-[720px] flex-col gap-8">
       {pages.map((page) => (
@@ -27,6 +28,7 @@ export function PagePreviewList({ pages, title, photos, metrics, measurer, selec
           measurer={measurer}
           selectedId={selectedId}
           onPhotoClick={onPhotoClick}
+          overflowIds={overflowIds}
         />
       ))}
     </div>

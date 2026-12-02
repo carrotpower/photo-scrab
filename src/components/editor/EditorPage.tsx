@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ImagesIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { checkTitle } from '@/lib/editor/commentFit'
+import { checkTitle, overflowMessage, overflowingIds } from '@/lib/editor/commentFit'
 
 export const TITLE_FULL = '제목이 너무 길어요. 한 줄에 들어가는 만큼만 쓸 수 있어요'
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
@@ -40,6 +40,21 @@ export function EditorPage() {
   useEffect(() => {
     loadMeasurer().then(setMeasurer).catch(() => setMeasurer(null))
   }, [])
+
+  // Comments that stopped fitting after a relayout: mark them and say so once per new offender.
+  const overflowIds = useMemo(() => {
+    const comments: Record<string, string> = {}
+    for (const p of photos) comments[p.id] = p.comment
+    return new Set(overflowingIds(pages, comments, measurer))
+  }, [pages, photos, measurer])
+  const seenOverflow = useRef<ReadonlySet<string>>(new Set())
+  useEffect(() => {
+    const fresh = [...overflowIds].filter((id) => !seenOverflow.current.has(id))
+    seenOverflow.current = overflowIds
+    if (fresh.length > 0) {
+      toast.warning(overflowMessage(overflowIds.size), { id: 'comment-overflow', description: '느낌표가 붙은 사진을 열어 코멘트를 줄여 주세요' })
+    }
+  }, [overflowIds])
 
   const previewPhotos = useMemo(() => {
     const out: Record<string, PreviewPhoto> = {}
@@ -97,6 +112,7 @@ export function EditorPage() {
               selectedId={selectedId}
               onSelect={setSelectedId}
               onReorder={reorder}
+              overflowIds={overflowIds}
             />
           </div>
         </aside>
@@ -112,6 +128,7 @@ export function EditorPage() {
               measurer={measurer}
               selectedId={selectedId}
               onPhotoClick={setSelectedId}
+              overflowIds={overflowIds}
             />
           )}
         </section>
@@ -139,6 +156,7 @@ export function EditorPage() {
                 orientation="horizontal"
                 onSelect={setSelectedId}
                 onReorder={reorder}
+                overflowIds={overflowIds}
               />
             </div>
           </DrawerContent>
