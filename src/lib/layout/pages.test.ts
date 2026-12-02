@@ -95,12 +95,12 @@ describe('layoutAlbum', () => {
     expect(layoutAlbum([], 'normal')).toEqual([])
   })
 
-  it('comment lines follow a fixed 10mm pitch: a tall side box gets many lines, a 24mm box still 2', () => {
+  it('comment lines follow a fixed 10mm pitch, but a side box stops at sideCommentMaxLines', () => {
     const [page] = layoutAlbum(Array.from({ length: 4 }, (_, i) => ({ id: `l${i}`, aspect: 4 / 3 })), 'large')
     const p = page.photos[0]
     expect(p.sideComment).toBe(true)
     expect(p.commentBox.h).toBeCloseTo(85 * 1.25, 3)
-    expect(p.commentLines).toBe(Math.floor((85 * 1.25) / 10)) // 10
+    expect(p.commentLines).toBe(8) // 106mm would fit 10 lines; capped at 8 so the box is not a wall of rules
     expect(paginate([row(2, 65)], metricsFor('normal')).flatMap((pg) => pg.photos).every((q) => q.commentLines === 2)).toBe(true)
   })
 
@@ -108,5 +108,7 @@ describe('layoutAlbum', () => {
     const pages = layoutAlbum([{ id: 'a', aspect: 4 / 3 }, { id: 'b', aspect: 3 / 4 }, { id: 'c', aspect: 4 / 3 }], 'xlarge')
     expect(pages.map((p) => p.photos.length)).toEqual([1, 1, 1])
     expect(pages[1].photos[0].photo.h).toBeLessThanOrEqual(249)
+    expect(pages[1].photos[0].sideComment).toBe(true)
+    expect(pages[1].photos[0].commentLines).toBe(8) // 188mm tall box, still 8 lines
   })
 })

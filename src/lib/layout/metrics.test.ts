@@ -18,6 +18,7 @@ describe('metricsFor', () => {
     expect(metricsFor('small').baseRowH).toBe(44)
     expect(metricsFor('xlarge').baseRowH).toBe(150)
     expect(metricsFor('large').commentLinePitch).toBe(10)
+    expect(metricsFor('xlarge').sideCommentMaxLines).toBe(8)
     expect(metricsFor('normal').commentH).toBe(20) // 10mm 간격 밑줄 2개
     expect(contentWidth(metricsFor('large'))).toBe(186)
     expect(bodyHeight(metricsFor('small'))).toBe(249)

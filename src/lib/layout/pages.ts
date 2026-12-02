@@ -99,7 +99,7 @@ function placeRows(group: Row[], isLastPage: boolean, m: LayoutMetrics): PlacedP
           photo,
           dateBox,
           commentBox: { x: cx, y: photoY, w: W - p.w - m.photoGap, h: row.photoH },
-          commentLines: linesFor(row.photoH, m),
+          commentLines: Math.min(linesFor(row.photoH, m), m.sideCommentMaxLines),
           sideComment: true,
         })
       } else {

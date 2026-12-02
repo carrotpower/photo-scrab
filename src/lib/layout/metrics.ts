@@ -24,6 +24,8 @@ export interface LayoutMetrics {
   commentHMax: 30
   /** Distance between handwriting guide lines in a comment box; the box height decides how many fit. */
   commentLinePitch: 10
+  /** A side comment box beside a tall photo stops at this many guide lines; the rest stays blank. */
+  sideCommentMaxLines: 8
   rowGap: 6
   photoGap: 5
   maxPerRow: 3
@@ -58,6 +60,7 @@ export function metricsFor(preset: SizePreset): LayoutMetrics {
     commentH: 20,
     commentHMax: 30,
     commentLinePitch: 10,
+    sideCommentMaxLines: 8,
     rowGap: 6,
     photoGap: 5,
     maxPerRow: 3,
