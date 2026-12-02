@@ -93,9 +93,9 @@ describe('layoutAlbum', () => {
     const pages = layoutAlbum([{ id: 'a', aspect: 4 / 3 }, { id: 'b', aspect: 3 / 4 }], 'normal')
     expect(pages).toHaveLength(1)
     expect(pages[0].photos.map((p) => p.id)).toEqual(['a', 'b'])
-    // 마지막 줄: 자연 높이 86.9mm > 1.25×65 → 81.25mm로 제한되어 왼쪽 정렬
-    expect(pages[0].photos[0].photo.h).toBeCloseTo(65 * 1.25, 3)
-    expect(pages[0].photos[1].photo.x + pages[0].photos[1].photo.w).toBeLessThan(12 + 186)
+    // 마지막 줄: 가로1+세로1은 꽉 찬 높이 86.9mm가 보통의 상한이라 폭을 채운다
+    expect(pages[0].photos[0].photo.h).toBeCloseTo((186 - 5) / (4 / 3 + 3 / 4), 3)
+    expect(pages[0].photos[1].photo.x + pages[0].photos[1].photo.w).toBeCloseTo(12 + 186, 3)
   })
 
   it('empty album → no pages', () => {
@@ -118,6 +118,26 @@ describe('layoutAlbum', () => {
     expect(pages[1].photos[0].photo.h).toBeLessThanOrEqual(249)
     expect(pages[1].photos[0].sideComment).toBe(true)
     expect(pages[1].photos[0].commentLines).toBe(8) // 188mm tall box, still 8 lines
+  })
+})
+
+describe('보통: landscape + portrait rows', () => {
+  it('the last 가로1+세로1 row is the same size as the one above it (116×87, 65×87)', () => {
+    const pages = layoutAlbum([4 / 3, 3 / 4, 4 / 3, 3 / 4].map((aspect, i) => ({ id: `${i}`, aspect })), 'normal')
+    expect(pages).toHaveLength(1)
+    const [a, b, c, d] = pages[0].photos
+    expect(c.photo.w).toBeCloseTo(a.photo.w, 3)
+    expect(c.photo.h).toBeCloseTo(a.photo.h, 3)
+    expect(d.photo.w).toBeCloseTo(b.photo.w, 3)
+    expect(a.photo.h).toBeCloseTo((186 - 5) / (4 / 3 + 3 / 4), 3)
+    expect(d.photo.x + d.photo.w).toBeCloseTo(12 + 186, 3) // justified to the right margin
+  })
+
+  it('two leftover portraits still stop at 65×87 and stay left-aligned', () => {
+    const pages = layoutAlbum([4 / 3, 4 / 3, 3 / 4, 3 / 4].map((aspect, i) => ({ id: `${i}`, aspect })), 'normal')
+    const [, , c, d] = pages[0].photos
+    expect(c.photo.h).toBeCloseTo((186 - 5) / (4 / 3 + 3 / 4), 3)
+    expect(d.photo.x + d.photo.w).toBeLessThan(12 + 186 - 20)
   })
 })
 
@@ -189,7 +209,7 @@ describe('a page made only of side-comment rows', () => {
     expect(pages).toHaveLength(1)
     const lone = pages[0].photos.find((ph) => ph.id === 'c')!
     expect(lone.sideComment).toBe(true)
-    expect(lone.photo.h).toBeCloseTo(65 * 1.25, 3)
+    expect(lone.photo.h).toBeCloseTo((186 - 5) / (4 / 3 + 3 / 4), 3) // 보통의 1장 줄 상한 86.9mm, 더 키우지 않음
   })
 })
 

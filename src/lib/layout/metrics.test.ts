@@ -25,7 +25,9 @@ describe('metricsFor', () => {
     expect(metricsFor('large').lonePageStretch).toBe(1.6)
     // 작게: a last row may grow to a full row of three portraits (78.2mm), the tallest row the album has anyway.
     expect(metricsFor('small').maxStretch * 44).toBeCloseTo((186 - 10) / (3 * 0.75), 3)
-    expect(metricsFor('normal').maxStretch).toBe(1.25)
+    // 보통: a last row may grow to a width-justified landscape + portrait pair (86.9mm), so the album's
+    // last 가로1+세로1 row matches the one above it instead of stopping at 81mm and hugging the left.
+    expect(metricsFor('normal').maxStretch * 65).toBeCloseTo((186 - 5) / (4 / 3 + 3 / 4), 3)
     expect(metricsFor('large').maxStretch).toBe(1.25)
     expect(['small', 'normal', 'large', 'xlarge'].map((p) => metricsFor(p as never).singlePenalty)).toEqual([0.4, 0.18, 0.18, 0.18])
     expect(metricsFor('large').minSideCommentW).toBe(40)

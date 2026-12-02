@@ -39,7 +39,8 @@ export interface LayoutMetrics {
   maxMixedPerRow: number
   /** How far the last row (or a lone photo's row) may grow above baseRowH to reach full width.
    *  작게 allows a full row of three portraits (78mm, the tallest row the album has anyway), so three
-   *  leftover portraits fill the width like 보통 instead of hugging the left at 41×55. */
+   *  leftover portraits fill the width like 보통 instead of hugging the left at 41×55. 보통 allows a
+   *  landscape + portrait pair (87mm) so the album's last such row matches the one above it. */
   maxStretch: number
   /** A photo that has a page to itself may grow this far above baseRowH... */
   lonePageStretch: 1.6
@@ -67,7 +68,15 @@ const MAX_MIXED_PER_ROW: Record<SizePreset, number> = { small: 3, normal: 2, lar
 const PORTRAIT_ASPECT = 3 / 4
 /** Height of a width-justified row of three 3:4 portraits (≈78mm): the tallest row 작게 ever builds. */
 const FULL_PORTRAIT_ROW_H = (186 - 2 * 5) / (3 * PORTRAIT_ASPECT)
-const MAX_STRETCH: Record<SizePreset, number> = { small: FULL_PORTRAIT_ROW_H / BASE_ROW_H.small, normal: 1.25, large: 1.25, xlarge: 1.25 }
+const LANDSCAPE_ASPECT = 4 / 3
+/** Height of a width-justified landscape + portrait pair (≈87mm): 보통's tallest everyday row. */
+const MIXED_PAIR_ROW_H = (186 - 5) / (LANDSCAPE_ASPECT + PORTRAIT_ASPECT)
+const MAX_STRETCH: Record<SizePreset, number> = {
+  small: FULL_PORTRAIT_ROW_H / BASE_ROW_H.small,
+  normal: MIXED_PAIR_ROW_H / BASE_ROW_H.normal,
+  large: 1.25,
+  xlarge: 1.25,
+}
 const SINGLE_PENALTY: Record<SizePreset, number> = { small: 0.4, normal: 0.18, large: 0.18, xlarge: 0.18 }
 
 export function metricsFor(preset: SizePreset): LayoutMetrics {

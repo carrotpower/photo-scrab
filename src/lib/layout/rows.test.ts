@@ -7,6 +7,7 @@ const L = 4 / 3
 const P = 3 / 4
 const ph = (n: number, a: number) => Array.from({ length: n }, (_, i) => ({ id: `p${a}-${i}`, aspect: a }))
 const widthOf = (r: Row) => r.photos[r.photos.length - 1].x + r.photos[r.photos.length - 1].w
+const CAP = (186 - 5) / (L + P) // 보통의 마지막 줄·1장 줄 상한: 가로1+세로1이 꽉 찬 86.9mm
 
 describe('breakIntoRows', () => {
   it('two landscapes fill one justified row', () => {
@@ -66,21 +67,21 @@ describe('breakIntoRows', () => {
     expect(rows.slice(0, -1).every((r) => r.photos.length >= 2)).toBe(true)
   })
 
-  it('any single-photo row is a wide-comment row at 1.25x base height', () => {
+  it('any single-photo row is a wide-comment row at the last-row cap (86.9mm in 보통)', () => {
     const rows = breakIntoRows([...ph(5, L), { id: 'z', aspect: P }], m)
     for (const r of rows.filter((r) => r.photos.length === 1)) {
       expect(r.wideComment).toBe(true)
-      expect(r.photoH).toBe(65 * 1.25)
+      expect(r.photoH).toBeCloseTo(CAP, 3)
     }
   })
 
-  it('a lone photo album is a wide-comment row at 1.25x base height', () => {
+  it('a lone photo album is a wide-comment row at the last-row cap', () => {
     const rows = breakIntoRows([{ id: 'only', aspect: L }], m)
     expect(rows).toHaveLength(1)
-    expect(rows[0].photoH).toBe(65 * 1.25)
+    expect(rows[0].photoH).toBeCloseTo(CAP, 3)
     expect(rows[0].wideComment).toBe(true)
-    expect(rows[0].photos[0].w).toBeCloseTo(L * 65 * 1.25, 3)
-    expect(rows[0].width).toBeCloseTo(L * 65 * 1.25, 3)
+    expect(rows[0].photos[0].w).toBeCloseTo(L * CAP, 3)
+    expect(rows[0].width).toBeCloseTo(L * CAP, 3)
   })
 
   it('single wide panorama is capped to content width and comment goes below', () => {
@@ -91,11 +92,11 @@ describe('breakIntoRows', () => {
     expect(rows[0].photoH).toBeCloseTo(186 / 3.2, 3)
   })
 
-  it('an album of just two portraits is stretched at most 1.25x and left-aligned', () => {
+  it('an album of just two portraits stops at the last-row cap and is left-aligned', () => {
     const rows = breakIntoRows(ph(2, P), m)
     expect(rows).toHaveLength(1)
-    expect(rows[0].photoH).toBeCloseTo(65 * 1.25, 3) // 자연 높이 120.7mm → 81.25mm로 제한
-    expect(widthOf(rows[0])).toBeCloseTo(2 * P * 65 * 1.25 + 5, 3) // ≈ 126.9 < 186
+    expect(rows[0].photoH).toBeCloseTo(CAP, 3) // 자연 높이 120.7mm → 86.9mm로 제한
+    expect(widthOf(rows[0])).toBeCloseTo(2 * P * CAP + 5, 3) // ≈ 135 < 186
     expect(rows[0].width).toBeCloseTo(widthOf(rows[0]), 6)
   })
 
