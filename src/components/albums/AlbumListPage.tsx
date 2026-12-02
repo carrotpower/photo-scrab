@@ -15,6 +15,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/common/EmptyState'
 import { formatBuildTime } from '@/lib/version'
+import { UPDATING, UP_TO_DATE, checkForUpdate } from '@/lib/pwa'
 import { AlbumCard, UNTITLED } from './AlbumCard'
 import { NewAlbumDialog } from './NewAlbumDialog'
 import type { Album } from '@/lib/model/types'
@@ -121,7 +122,20 @@ export function AlbumListPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <p className="mt-16 text-center text-xs text-muted-foreground">버전 {formatBuildTime(__BUILD_TIME__)}</p>
+      <p className="mt-16 text-center text-xs text-muted-foreground">
+        버전 {formatBuildTime(__BUILD_TIME__)}
+        <button
+          type="button"
+          className="ml-2 underline underline-offset-2 hover:text-foreground"
+          onClick={async () => {
+            const outcome = await checkForUpdate()
+            if (outcome === 'updating') toast.info(UPDATING)
+            else toast.success(UP_TO_DATE)
+          }}
+        >
+          업데이트 확인
+        </button>
+      </p>
     </main>
   )
 }
