@@ -8,7 +8,8 @@ describe('metricsFor', () => {
     expect(contentWidth(m)).toBe(186)
     expect(bodyHeight(m)).toBe(249)
     expect(bodyTop(m)).toBe(36)
-    expect(titleBox(m)).toEqual({ x: 12, y: 12, w: 166, h: 18 })
+    // title is centred on the page: the same 20mm is left free on both sides as the page number uses on the right
+    expect(titleBox(m)).toEqual({ x: 32, y: 12, w: 146, h: 18 })
     expect(pageNumberBox(m)).toEqual({ x: 178, y: 12, w: 20, h: 18 })
   })
 

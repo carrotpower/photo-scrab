@@ -65,7 +65,7 @@ export const PageSvg = memo(function PageSvg({
       {titleSize === null ? (
         <line x1={tBox.x} y1={tBox.y + tBox.h - 1} x2={tBox.x + tBox.w} y2={tBox.y + tBox.h - 1} stroke={RULE} strokeWidth={RULE_W} />
       ) : (
-        <text x={tBox.x} y={tBox.y + tBox.h / 2} fontSize={pt(titleSize)} fill={INK} dominantBaseline="central">
+        <text x={tBox.x + tBox.w / 2} y={tBox.y + tBox.h / 2} fontSize={pt(titleSize)} fill={INK} textAnchor="middle" dominantBaseline="central">
           {measurer ? truncateToWidth(title, tBox.w, titleSize, measurer) : title}
         </text>
       )}

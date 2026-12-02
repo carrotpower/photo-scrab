@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
 import { layoutAlbum, metricsFor } from '@/lib/layout'
-import { mmToPt, pdfY, underlineYs } from './draw'
+import { centredX, mmToPt, pdfY, underlineYs } from './draw'
 import { renderAlbumPdf, type RenderPhoto } from './render'
 
 const landscape = new Uint8Array(readFileSync('tests/fixtures/landscape.jpg'))
@@ -16,6 +16,11 @@ describe('draw helpers', () => {
     const tall = underlineYs({ x: 0, y: 100, w: 40, h: 106.25 }, 10, 10)
     expect(tall).toHaveLength(10)
     expect(tall[9]).toBeLessThanOrEqual(100 + 106.25)
+  })
+
+  it('centredX puts text of a given width in the middle of the box', () => {
+    expect(centredX({ x: 32, y: 12, w: 146, h: 18 }, 46)).toBe(82)
+    expect(centredX({ x: 10, y: 0, w: 100, h: 10 }, 100)).toBe(10)
   })
 
   it('pdfY flips the axis to the box bottom edge', () => {

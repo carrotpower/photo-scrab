@@ -52,14 +52,15 @@ describe('checkTitle', () => {
   })
 
   it('shrinks a long title and rejects one that overflows even at 12pt', () => {
-    expect(checkTitle('가'.repeat(40), tm).shrunk).toBe(true)
-    expect(checkTitle('가'.repeat(40), tm).fits).toBe(true)
-    expect(checkTitle('가'.repeat(50), tm).fits).toBe(false)
+    // centred title box is 146mm: ~34 Korean glyphs at 12pt
+    expect(checkTitle('가'.repeat(30), tm).shrunk).toBe(true)
+    expect(checkTitle('가'.repeat(30), tm).fits).toBe(true)
+    expect(checkTitle('가'.repeat(40), tm).fits).toBe(false)
   })
 
   it('without a measurer, accepts up to a coarse length', () => {
-    expect(checkTitle('가'.repeat(40), null).fits).toBe(true)
-    expect(checkTitle('가'.repeat(41), null).fits).toBe(false)
+    expect(checkTitle('가'.repeat(34), null).fits).toBe(true)
+    expect(checkTitle('가'.repeat(35), null).fits).toBe(false)
   })
 
 })

@@ -4,7 +4,7 @@ import { pageNumberBox, titleBox, type Box, type LayoutMetrics, type Page } from
 import { formatCaptured } from '@/lib/model/format'
 import { createMeasurer, fitLinesOrTruncate, fitSingleLine, truncateToWidth, type TextMeasurer } from '@/lib/text/measure'
 import { COMMENT_INSET, COMMENT_PT, DATE_PT, PAGE_NUMBER_PT, TITLE_PT } from '@/lib/text/typography'
-import { mmToPt, pdfY, underlineYs } from './draw'
+import { centredX, mmToPt, pdfY, underlineYs } from './draw'
 
 export interface RenderPhoto {
   jpegBytes: Uint8Array
@@ -75,7 +75,7 @@ function drawTitle({ page, font, tm, m }: Ctx, title: string) {
   const size = fitSingleLine(title, box.w, TITLE_PT.max, TITLE_PT.min, tm) ?? TITLE_PT.min
   const text = truncateToWidth(title, box.w, size, tm)
   const baselineY = box.y + box.h / 2 + capHeightMm(size) / 2
-  page.drawText(text, { x: mmToPt(box.x), y: pdfY(m.pageH, baselineY, 0), size, font, color: TEXT_COLOR })
+  page.drawText(text, { x: mmToPt(centredX(box, tm.widthMm(text, size))), y: pdfY(m.pageH, baselineY, 0), size, font, color: TEXT_COLOR })
 }
 
 function drawPageNumber({ page, font, tm, m }: Ctx, n: number, total: number) {

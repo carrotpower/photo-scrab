@@ -37,7 +37,7 @@ export function fromDatetimeLocal(value: string): string | null {
 }
 
 /** Rough character budget for the title while the font is still loading. */
-const FALLBACK_TITLE_CHARS = 40
+const FALLBACK_TITLE_CHARS = 34
 
 /** Would this title fit the title box on one line (shrinking down to 12pt)? */
 export function checkTitle(title: string, tm: TextMeasurer | null): CommentCheck {

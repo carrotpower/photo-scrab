@@ -11,3 +11,8 @@ export function pdfY(pageHmm: number, yMm: number, hMm: number): number {
 export function underlineYs(box: Box, lines: number, pitch: number): number[] {
   return Array.from({ length: lines }, (_, i) => box.y + pitch * (i + 1) - 1)
 }
+
+/** Left edge (mm) that centres text of width `textW` inside the box. */
+export function centredX(box: Box, textW: number): number {
+  return box.x + (box.w - textW) / 2
+}

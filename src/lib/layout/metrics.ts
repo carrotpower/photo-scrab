@@ -84,8 +84,9 @@ export function bodyHeight(m: LayoutMetrics): number {
 
 const PAGE_NUMBER_W = 20
 
+/** Centred on the page: the page-number width is kept free on both sides so the title sits exactly mid-page. */
 export function titleBox(m: LayoutMetrics): Box {
-  return { x: m.margin, y: m.margin, w: contentWidth(m) - PAGE_NUMBER_W, h: m.titleH }
+  return { x: m.margin + PAGE_NUMBER_W, y: m.margin, w: contentWidth(m) - 2 * PAGE_NUMBER_W, h: m.titleH }
 }
 
 export function pageNumberBox(m: LayoutMetrics): Box {
