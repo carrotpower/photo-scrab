@@ -19,6 +19,7 @@ import { EditorActions } from './EditorActions'
 import { ExportPackageItem, SavePdfButton, ShareReadyDialog } from './ExportMenu'
 import { PhotoEditDialog } from './PhotoEditDialog'
 import { PhotoStrip } from './PhotoStrip'
+import { RemovePhotoDialog } from './RemovePhotoDialog'
 import { TopBar } from './TopBar'
 
 export function EditorPage() {
@@ -31,6 +32,8 @@ export function EditorPage() {
   const { load, unload, setTitle, setPreset, reorder } = useEditorStore.getState()
   const [measurer, setMeasurer] = useState<TextMeasurer | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // Photo whose ✕ was tapped in a strip; the confirm dialog takes it from here.
+  const [removeId, setRemoveId] = useState<string | null>(null)
 
   useEffect(() => {
     if (id) void load(id)
@@ -104,6 +107,7 @@ export function EditorPage() {
         }
       />
       <PhotoEditDialog photoId={selectedId} pages={pages} measurer={measurer} onClose={() => setSelectedId(null)} onSelect={setSelectedId} />
+      <RemovePhotoDialog photoId={removeId} onOpenChange={(open) => !open && setRemoveId(null)} />
       <div className="mx-auto flex w-full max-w-[1400px] flex-1 gap-6 px-3 py-6 sm:px-5">
         <aside className="hidden w-44 shrink-0 md:block" aria-label="사진 목록">
           <div className="sticky top-16 max-h-[calc(100dvh-5rem)] overflow-y-auto pr-1">
@@ -113,6 +117,7 @@ export function EditorPage() {
               selectedId={selectedId}
               onSelect={setSelectedId}
               onReorder={reorder}
+              onRemove={setRemoveId}
               overflowIds={overflowIds}
             />
           </div>
@@ -157,6 +162,7 @@ export function EditorPage() {
                 orientation="horizontal"
                 onSelect={setSelectedId}
                 onReorder={reorder}
+                onRemove={setRemoveId}
                 overflowIds={overflowIds}
               />
             </div>

@@ -1,15 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronLeftIcon, ChevronRightIcon, Trash2Icon } from 'lucide-react'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -21,6 +11,7 @@ import { formatCaptured } from '@/lib/model/format'
 import type { TextMeasurer } from '@/lib/text/measure'
 import { useEditorStore } from '@/state/editorStore'
 import { NO_DATE } from './PhotoStrip'
+import { RemovePhotoDialog } from './RemovePhotoDialog'
 
 interface Props {
   photoId: string | null
@@ -44,7 +35,7 @@ function findPlaced(pages: Page[], id: string): PlacedPhoto | undefined {
 export function PhotoEditDialog({ photoId, pages, measurer, onClose, onSelect }: Props) {
   const photo = useEditorStore((s) => s.photos.find((p) => p.id === photoId))
   const thumbUrl = useEditorStore((s) => (photoId ? s.thumbUrls[photoId] : undefined))
-  const { updateComment, setCapturedAt, removePhoto } = useEditorStore.getState()
+  const { updateComment, setCapturedAt } = useEditorStore.getState()
   const placed = photoId ? findPlaced(pages, photoId) : undefined
   const [full, setFull] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -77,10 +68,16 @@ export function PhotoEditDialog({ photoId, pages, measurer, onClose, onSelect }:
       <Dialog open={open && !confirmDelete} onOpenChange={(o) => !o && onClose()}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>
-              {index >= 0 ? `${index + 1}번 사진` : '사진'}
-              {order.length > 0 && <span className="ml-2 text-sm font-normal text-muted-foreground">{order.length}장 중</span>}
-            </DialogTitle>
+            <div className="flex items-center justify-between gap-2 pr-8">
+              <DialogTitle>
+                {index >= 0 ? `${index + 1}번 사진` : '사진'}
+                {order.length > 0 && <span className="ml-2 text-sm font-normal text-muted-foreground">{order.length}장 중</span>}
+              </DialogTitle>
+              {/* Up here it stays visible on a phone while the keyboard covers the bottom of the dialog. */}
+              <Button variant="outline" size="sm" className="text-destructive" onClick={() => setConfirmDelete(true)}>
+                <Trash2Icon data-icon="inline-start" /> 앨범에서 빼기
+              </Button>
+            </div>
             <DialogDescription>날짜와 코멘트는 종이에 그대로 인쇄돼요. 비우면 손글씨용 밑줄이 나와요. Ctrl+Enter로 다음 사진.</DialogDescription>
           </DialogHeader>
 
@@ -127,44 +124,19 @@ export function PhotoEditDialog({ photoId, pages, measurer, onClose, onSelect }:
             </div>
           )}
 
-          <div className="flex items-center justify-between pt-1">
-            <Button variant="destructive" size="sm" onClick={() => setConfirmDelete(true)}>
-              <Trash2Icon data-icon="inline-start" /> 이 사진 삭제
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <Button variant="outline" size="sm" disabled={!prev} onClick={() => prev && onSelect(prev)} aria-label="이전 사진">
+              <ChevronLeftIcon data-icon="inline-start" /> 이전
             </Button>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" disabled={!prev} onClick={() => prev && onSelect(prev)} aria-label="이전 사진">
-                <ChevronLeftIcon data-icon="inline-start" /> 이전
-              </Button>
-              <Button variant="outline" size="sm" disabled={!next} onClick={() => next && onSelect(next)} aria-label="다음 사진">
-                다음 <ChevronRightIcon data-icon="inline-end" />
-              </Button>
-              <Button onClick={onClose}>완료</Button>
-            </div>
+            <Button variant="outline" size="sm" disabled={!next} onClick={() => next && onSelect(next)} aria-label="다음 사진">
+              다음 <ChevronRightIcon data-icon="inline-end" />
+            </Button>
+            <Button onClick={onClose}>완료</Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>이 사진을 앨범에서 뺄까요?</AlertDialogTitle>
-            <AlertDialogDescription>코멘트도 함께 지워져요. 원본 사진 파일은 그대로예요.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>취소</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={async () => {
-                if (photo) await removePhoto(photo.id)
-                setConfirmDelete(false)
-                onClose()
-              }}
-            >
-              삭제
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <RemovePhotoDialog photoId={confirmDelete && photo ? photo.id : null} onOpenChange={setConfirmDelete} onRemoved={onClose} />
     </>
   )
 }
