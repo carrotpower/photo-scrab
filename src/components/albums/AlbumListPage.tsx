@@ -1,7 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { FolderInputIcon, PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/common/EmptyState'
 import { AlbumCard, UNTITLED } from './AlbumCard'
@@ -9,40 +19,20 @@ import { NewAlbumDialog } from './NewAlbumDialog'
 import type { Album } from '@/lib/model/types'
 import { deleteAlbum, listAlbums } from '@/lib/storage/albums'
 import { importAlbumPackage } from '@/lib/storage/albumPackage'
-import { createUndoableDelete } from '@/lib/storage/undoableDelete'
 
 export const IMPORT_FAILED = '앨범 파일을 읽을 수 없어요'
-/** How long the "되돌리기" toast stays before the album is really deleted. */
-export const UNDO_DELETE_MS = 5000
 
 export function AlbumListPage() {
   const navigate = useNavigate()
   const [albums, setAlbums] = useState<Album[] | null>(null)
   const [newOpen, setNewOpen] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<Album | null>(null)
 
   const refresh = useCallback(() => {
     listAlbums().then(setAlbums)
   }, [])
 
   useEffect(refresh, [refresh])
-
-  // No confirm dialog: the card disappears at once and a toast offers 되돌리기 for a few seconds.
-  const deletes = useMemo(() => createUndoableDelete(deleteAlbum, UNDO_DELETE_MS), [])
-  useEffect(() => () => void deletes.flush(), [deletes])
-  const removeAlbum = (album: Album) => {
-    setAlbums((prev) => (prev ? prev.filter((a) => a.id !== album.id) : prev))
-    deletes.schedule(album.id)
-    toast(`“${album.title || UNTITLED}” 앨범을 삭제했어요`, {
-      id: `delete-${album.id}`,
-      duration: UNDO_DELETE_MS,
-      action: {
-        label: '되돌리기',
-        onClick: () => {
-          if (deletes.undo(album.id)) refresh()
-        },
-      },
-    })
-  }
 
   const importInput = useRef<HTMLInputElement>(null)
   const importPackage = async (file: File | undefined) => {
@@ -57,6 +47,14 @@ export function AlbumListPage() {
     } finally {
       if (importInput.current) importInput.current.value = ''
     }
+  }
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return
+    await deleteAlbum(pendingDelete.id)
+    setPendingDelete(null)
+    toast.success('앨범을 삭제했어요')
+    refresh()
   }
 
   return (
@@ -98,12 +96,29 @@ export function AlbumListPage() {
       ) : (
         <section className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
           {albums.map((a) => (
-            <AlbumCard key={a.id} album={a} onDelete={removeAlbum} />
+            <AlbumCard key={a.id} album={a} onDelete={setPendingDelete} />
           ))}
         </section>
       )}
 
       <NewAlbumDialog open={newOpen} onOpenChange={setNewOpen} onCreated={(id) => navigate(`/album/${id}`)} />
+
+      <AlertDialog open={pendingDelete !== null} onOpenChange={(o) => !o && setPendingDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>앨범을 삭제할까요?</AlertDialogTitle>
+            <AlertDialogDescription>
+              “{pendingDelete?.title || UNTITLED}”의 사진과 코멘트가 이 기기에서 지워져요. 되돌릴 수 없어요.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>취소</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={confirmDelete}>
+              삭제
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </main>
   )
 }
