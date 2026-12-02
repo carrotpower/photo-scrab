@@ -52,7 +52,9 @@ export function breakIntoRows(photos: PhotoAspect[], m: LayoutMetrics): Row[] {
     for (let k = 1; k <= m.maxPerRow && k <= end; k++) {
       const start = end - k
       if (!Number.isFinite(best[start])) continue
-      const cand = buildRow(photos.slice(start, end), end === n, m)
+      const group = photos.slice(start, end)
+      if (k > m.maxMixedPerRow && mixesOrientations(group)) continue
+      const cand = buildRow(group, end === n, m)
       const total = best[start] + cand.cost
       if (total < best[end]) {
         best[end] = total
@@ -65,6 +67,12 @@ export function breakIntoRows(photos: PhotoAspect[], m: LayoutMetrics): Row[] {
   const rows: Row[] = []
   for (let end = n; end > 0; end = from[end]) rows.push(choice[end]!.row)
   return rows.reverse()
+}
+
+/** Landscape (or square) and portrait side by side. */
+function mixesOrientations(group: PhotoAspect[]): boolean {
+  const portrait = group.map((p) => p.aspect < 1)
+  return portrait.some(Boolean) && !portrait.every(Boolean)
 }
 
 function buildRow(group: PhotoAspect[], isLast: boolean, m: LayoutMetrics): Candidate {

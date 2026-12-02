@@ -30,6 +30,9 @@ export interface LayoutMetrics {
   photoGap: 5
   /** Most photos one row may hold; 크게 stops at 2 so three portraits are not shrunk to 보통 size, 아주 크게 at 1. */
   maxPerRow: number
+  /** Most photos a row may hold when it mixes landscape and portrait: 보통 2 (a portrait beside a landscape and
+   *  another portrait came out 47mm wide), 크게 1 (each stands alone with a side comment, two to a page). */
+  maxMixedPerRow: number
   /** How far the last row may grow above baseRowH to reach full width. */
   maxStretch: 1.25
   /** A photo that has a page to itself may grow this far above baseRowH... */
@@ -53,6 +56,7 @@ export interface LayoutMetrics {
 // xlarge: 150 is above any width-justified pair, so every photo stands alone (one per page).
 const BASE_ROW_H: Record<SizePreset, number> = { normal: 65, large: 85, small: 44, xlarge: 150 }
 const MAX_PER_ROW: Record<SizePreset, number> = { small: 3, normal: 3, large: 2, xlarge: 1 }
+const MAX_MIXED_PER_ROW: Record<SizePreset, number> = { small: 3, normal: 2, large: 1, xlarge: 1 }
 
 export function metricsFor(preset: SizePreset): LayoutMetrics {
   return {
@@ -70,6 +74,7 @@ export function metricsFor(preset: SizePreset): LayoutMetrics {
     rowGap: 6,
     photoGap: 5,
     maxPerRow: MAX_PER_ROW[preset],
+    maxMixedPerRow: MAX_MIXED_PER_ROW[preset],
     maxStretch: 1.25,
     lonePageStretch: 1.6,
     minSideCommentW: 40,

@@ -140,3 +140,40 @@ describe('a page that holds a single photo', () => {
     expect(lone.photo.h).toBeCloseTo(85 * 1.25, 3)
   })
 })
+
+describe('a page made only of side-comment rows', () => {
+  it('large landscape + portrait: the portrait takes the leftover height, the landscape stays (its side comment is already at the limit)', () => {
+    const pages = layoutAlbum([{ id: 'l', aspect: 4 / 3 }, { id: 'p', aspect: 3 / 4 }], 'large')
+    expect(pages).toHaveLength(1)
+    const [l, p] = pages[0].photos
+    expect(l.photo.h).toBeCloseTo(85 * 1.25, 3) // 142×106
+    // body 249 − two date bands 8 − row gap 6 − landscape 106.25 = 128.75mm
+    expect(p.photo.h).toBeCloseTo(249 - 8 - 6 - 85 * 1.25, 3)
+    expect(p.photo.w).toBeCloseTo((249 - 8 - 6 - 85 * 1.25) * 0.75, 3) // ≈ 97mm
+    expect(p.sideComment).toBe(true)
+    expect(p.dateBox.y + p.dateBox.h + p.photo.h).toBeCloseTo(36 + 249, 3) // the page is exactly full
+  })
+
+  it('growth never exceeds 1.6× base height even with room to spare', () => {
+    const pages = layoutAlbum([{ id: 'p', aspect: 3 / 4 }, { id: 'q', aspect: 1 / 2 }], 'xlarge')
+    for (const page of pages) for (const ph of page.photos) expect(ph.photo.h).toBeLessThanOrEqual(150 * 1.6 + 1e-6)
+  })
+
+  it('a page that also has a below-comment row leaves its side-comment row at the engine height', () => {
+    // normal: two landscapes (comment below) + one lone portrait (side comment)
+    const pages = layoutAlbum([{ id: 'a', aspect: 4 / 3 }, { id: 'b', aspect: 4 / 3 }, { id: 'c', aspect: 3 / 4 }], 'normal')
+    expect(pages).toHaveLength(1)
+    const lone = pages[0].photos.find((ph) => ph.id === 'c')!
+    expect(lone.sideComment).toBe(true)
+    expect(lone.photo.h).toBeCloseTo(65 * 1.25, 3)
+  })
+})
+
+describe('a page that holds a single photo (landscape)', () => {
+  it('still leaves a lone landscape alone', () => {
+    const pages = layoutAlbum(Array.from({ length: 3 }, (_, i) => ({ id: `l${i}`, aspect: 4 / 3 })), 'large')
+    expect(pages).toHaveLength(2)
+    const lone = pages[1].photos[0]
+    expect(lone.photo.h).toBeCloseTo(85 * 1.25, 3)
+  })
+})

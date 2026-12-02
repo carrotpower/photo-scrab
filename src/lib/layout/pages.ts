@@ -64,24 +64,47 @@ function linesFor(boxH: number, m: LayoutMetrics): number {
 }
 
 /**
- * A side-comment photo that has the whole page to itself grows to lonePageStretch × base
- * height, as long as the side comment keeps minSideCommentW. Landscapes usually cannot
- * grow (the comment would vanish) and stay as the row engine sized them.
+ * On a page made only of side-comment rows (one photo each) the comment boxes cannot grow,
+ * so the leftover height goes to the photos instead: each may grow to lonePageStretch × base
+ * height as long as its side comment keeps minSideCommentW, and the leftover is shared
+ * among those that can still grow. A lone portrait on its own page gets 1.6×; on a 크게 page
+ * that pairs a landscape with a portrait, the portrait takes the room the landscape cannot use.
+ * Landscapes usually cannot grow (the comment would vanish) and stay as the row engine sized them.
  */
-function growLonePhoto(row: Row, m: LayoutMetrics): Row {
-  if (!row.wideComment || row.photos.length !== 1) return row
-  const p = row.photos[0]
-  const aspect = p.w / row.photoH
-  const photoH = Math.min(m.baseRowH * m.lonePageStretch, (contentWidth(m) - m.minSideCommentW - m.photoGap) / aspect)
-  if (photoH <= row.photoH) return row
-  const w = aspect * photoH
-  return { ...row, photoH, width: w, photos: [{ ...p, w }] }
+function growSideRows(rows: Row[], m: LayoutMetrics): Row[] {
+  if (!rows.every((r) => r.wideComment && r.photos.length === 1)) return rows
+  const used = rows.reduce((s, r) => s + baseRowHeight(r, m), 0) + (rows.length - 1) * m.rowGap
+  let leftover = bodyHeight(m) - used
+  const heights = rows.map((r) => r.photoH)
+  const caps = rows.map((r) => {
+    const aspect = r.photos[0].w / r.photoH
+    return Math.min(m.baseRowH * m.lonePageStretch, (contentWidth(m) - m.minSideCommentW - m.photoGap) / aspect)
+  })
+  // Water-fill: share the leftover equally, re-sharing what capped rows could not take.
+  let open = rows.map((_, i) => i).filter((i) => caps[i] > heights[i])
+  while (leftover > 1e-9 && open.length > 0) {
+    const share = leftover / open.length
+    const next: number[] = []
+    for (const i of open) {
+      const grow = Math.min(share, caps[i] - heights[i])
+      heights[i] += grow
+      leftover -= grow
+      if (caps[i] - heights[i] > 1e-9) next.push(i)
+    }
+    open = next
+  }
+  return rows.map((r, i) => {
+    if (heights[i] <= r.photoH) return r
+    const p = r.photos[0]
+    const w = (p.w / r.photoH) * heights[i]
+    return { ...r, photoH: heights[i], width: w, photos: [{ ...p, w }] }
+  })
 }
 
 function placeRows(rows: Row[], isLastPage: boolean, m: LayoutMetrics): PlacedPhoto[] {
   const bodyH = bodyHeight(m)
   const W = contentWidth(m)
-  const group = rows.length === 1 ? [growLonePhoto(rows[0], m)] : rows
+  const group = growSideRows(rows, m)
   const used = group.reduce((s, r) => s + baseRowHeight(r, m), 0) + (group.length - 1) * m.rowGap
   const leftover = Math.max(0, bodyH - used)
   const fill = !(isLastPage && used < bodyH / 2) && leftover > 0

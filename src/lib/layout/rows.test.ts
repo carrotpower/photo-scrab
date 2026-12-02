@@ -20,10 +20,40 @@ describe('breakIntoRows', () => {
   })
 
   it('mixes orientations in one row and keeps order', () => {
-    const rows = breakIntoRows([{ id: 'a', aspect: L }, { id: 'b', aspect: P }, { id: 'c', aspect: P }], m)
-    expect(rows).toHaveLength(1)
-    expect(rows[0].photos.map((p) => p.id)).toEqual(['a', 'b', 'c'])
+    const rows = breakIntoRows([{ id: 'a', aspect: L }, { id: 'b', aspect: P }, ...ph(2, L)], m)
+    expect(rows).toHaveLength(2)
+    expect(rows[0].photos.map((p) => p.id)).toEqual(['a', 'b'])
     expect(widthOf(rows[0])).toBeCloseTo(186, 3)
+  })
+
+  describe('a row that mixes landscape and portrait holds fewer photos', () => {
+    it('normal: landscape + 2 portraits splits into [landscape, portrait] + [portrait] so the portraits are not 47mm wide', () => {
+      const rows = breakIntoRows([{ id: 'a', aspect: L }, { id: 'b', aspect: P }, { id: 'c', aspect: P }], m)
+      expect(rows.map((r) => r.photos.map((p) => p.id))).toEqual([['a', 'b'], ['c']])
+      expect(rows[0].photoH).toBeCloseTo((186 - 5) / (L + P), 3) // 86.9mm: 가로 116×87, 세로 65×87
+    })
+
+    it('normal: three of one orientation still share a row', () => {
+      expect(breakIntoRows(ph(3, P), m).map((r) => r.photos.length)).toEqual([3])
+    })
+
+    it('small: a mixed row may still hold three', () => {
+      const rows = breakIntoRows([{ id: 'a', aspect: L }, { id: 'b', aspect: P }, { id: 'c', aspect: P }], metricsFor('small'))
+      expect(rows.map((r) => r.photos.length)).toEqual([3])
+    })
+
+    it('large: landscape + portrait never share a row; each stands alone with a side comment', () => {
+      const rows = breakIntoRows([{ id: 'a', aspect: L }, { id: 'b', aspect: P }], metricsFor('large'))
+      expect(rows.map((r) => r.photos.map((p) => p.id))).toEqual([['a'], ['b']])
+      for (const r of rows) {
+        expect(r.photoH).toBeCloseTo(85 * 1.25, 3)
+        expect(r.wideComment).toBe(true)
+      }
+    })
+
+    it('large: two portraits still pair up', () => {
+      expect(breakIntoRows(ph(2, P), metricsFor('large')).map((r) => r.photos.length)).toEqual([2])
+    })
   })
 
   it('never puts more than 3 photos in a row', () => {
