@@ -68,7 +68,7 @@ export function CoverDialog({ open, onOpenChange, measurer }: { open: boolean; o
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>표지</DialogTitle>
-          <DialogDescription>표지는 본문과 따로 PDF로 저장돼요. 인쇄소에 표지 파일과 본문 파일을 함께 주세요. 앞면 뒤에 빈 뒷면이 한 장 붙어요.</DialogDescription>
+          <DialogDescription>표지는 본문과 따로 한 쪽짜리 PDF로 저장돼요. 인쇄소에 표지 파일과 본문 파일을 함께 주세요.</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4 sm:grid-cols-[1fr_220px]">

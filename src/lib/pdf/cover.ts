@@ -24,9 +24,9 @@ export interface CoverInput {
 }
 
 /**
- * The cover as its own two-page PDF: the front cover (photo, title, period, one line)
- * and a blank back, so a print shop can run it double-sided on heavier stock,
- * separately from the body.
+ * The cover as its own one-page PDF (photo, title, period, one line), separate from
+ * the body so a print shop can run it on heavier stock. No blank back page: a shop
+ * prints a single sheet and a stray empty page only invites questions.
  */
 export async function renderCoverPdf(input: CoverInput): Promise<Uint8Array> {
   const { title, period, line, photo, fontBytes, metrics: m } = input
@@ -45,8 +45,6 @@ export async function renderCoverPdf(input: CoverInput): Promise<Uint8Array> {
   drawCentred(front, font, tm, m, layout.title, title, COVER_TITLE_PT.max, COVER_TITLE_PT.min, TEXT_COLOR)
   drawCentred(front, font, tm, m, layout.period, period, COVER_SUB_PT, COVER_SUB_PT, MUTED_COLOR)
   drawCentred(front, font, tm, m, layout.line, line, COVER_SUB_PT, COVER_SUB_PT, TEXT_COLOR)
-
-  doc.addPage([mmToPt(m.pageW), mmToPt(m.pageH)]) // blank back cover
   return doc.save()
 }
 

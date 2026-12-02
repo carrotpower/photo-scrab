@@ -8,7 +8,7 @@ const landscape = new Uint8Array(readFileSync('tests/fixtures/landscape.jpg'))
 const fontBytes = new Uint8Array(readFileSync('public/fonts/Pretendard-Regular.ttf'))
 
 describe('renderCoverPdf', () => {
-  it('makes a two-page A4 PDF: the front cover and a blank back', async () => {
+  it('makes a one-page A4 PDF: just the front cover', async () => {
     const bytes = await renderCoverPdf({
       title: '경주 여행',
       period: '2026.11.14 – 11.20',
@@ -18,7 +18,7 @@ describe('renderCoverPdf', () => {
       metrics: metricsFor('normal', 'double'),
     })
     const doc = await PDFDocument.load(bytes)
-    expect(doc.getPageCount()).toBe(2)
+    expect(doc.getPageCount()).toBe(1)
     const { width, height } = doc.getPage(0).getSize()
     expect(width).toBeCloseTo(595.28, 1)
     expect(height).toBeCloseTo(841.89, 1)
@@ -26,6 +26,6 @@ describe('renderCoverPdf', () => {
 
   it('renders with no photo, no period and no line (title only)', async () => {
     const bytes = await renderCoverPdf({ title: '', period: '', line: '', photo: null, fontBytes, metrics: metricsFor('small') })
-    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(2)
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1)
   })
 })
