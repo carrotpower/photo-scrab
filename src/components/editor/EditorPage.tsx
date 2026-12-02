@@ -87,7 +87,7 @@ export function EditorPage() {
           </>
         }
       />
-      <PhotoEditDialog photoId={selectedId} pages={pages} measurer={measurer} onClose={() => setSelectedId(null)} />
+      <PhotoEditDialog photoId={selectedId} pages={pages} measurer={measurer} onClose={() => setSelectedId(null)} onSelect={setSelectedId} />
       <div className="mx-auto flex w-full max-w-[1400px] flex-1 gap-6 px-3 py-6 sm:px-5">
         <aside className="hidden w-44 shrink-0 md:block" aria-label="사진 목록">
           <div className="sticky top-16 max-h-[calc(100dvh-5rem)] overflow-y-auto pr-1">

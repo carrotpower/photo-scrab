@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Trash2Icon } from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon, Trash2Icon } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { checkComment, fromDatetimeLocal, toDatetimeLocal } from '@/lib/editor/commentFit'
+import { neighborIds } from '@/lib/editor/navigation'
 import type { Page, PlacedPhoto } from '@/lib/layout'
 import { formatCaptured } from '@/lib/model/format'
 import type { TextMeasurer } from '@/lib/text/measure'
@@ -26,10 +27,13 @@ interface Props {
   pages: Page[]
   measurer: TextMeasurer | null
   onClose(): void
+  /** Switch the dialog to another photo (prev/next). */
+  onSelect(id: string): void
 }
 
 export const COMMENT_FULL = '칸이 가득 찼어요'
 export const COMMENT_SHRUNK = '글자가 작아져요'
+const NO_ORDER: string[] = []
 
 function findPlaced(pages: Page[], id: string): PlacedPhoto | undefined {
   for (const page of pages) for (const p of page.photos) if (p.id === id) return p
@@ -37,7 +41,7 @@ function findPlaced(pages: Page[], id: string): PlacedPhoto | undefined {
 }
 
 /** Edit one photo's comment and date; the comment is gated by whether it fits its box on the page. */
-export function PhotoEditDialog({ photoId, pages, measurer, onClose }: Props) {
+export function PhotoEditDialog({ photoId, pages, measurer, onClose, onSelect }: Props) {
   const photo = useEditorStore((s) => s.photos.find((p) => p.id === photoId))
   const thumbUrl = useEditorStore((s) => (photoId ? s.thumbUrls[photoId] : undefined))
   const { updateComment, setCapturedAt, removePhoto } = useEditorStore.getState()
@@ -64,15 +68,20 @@ export function PhotoEditDialog({ photoId, pages, measurer, onClose }: Props) {
   }
 
   const open = photoId !== null && photo !== undefined
-  const index = useEditorStore((s) => (photoId ? s.album?.photoOrder.indexOf(photoId) ?? -1 : -1))
+  const order = useEditorStore((s) => s.album?.photoOrder ?? NO_ORDER)
+  const { prev, next, index } = photoId ? neighborIds(order, photoId) : { prev: null, next: null, index: -1 }
+  const goNext = () => (next ? onSelect(next) : onClose())
 
   return (
     <>
       <Dialog open={open && !confirmDelete} onOpenChange={(o) => !o && onClose()}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{index >= 0 ? `${index + 1}번 사진` : '사진'}</DialogTitle>
-            <DialogDescription>날짜와 코멘트는 종이에 그대로 인쇄돼요. 코멘트를 비우면 손글씨용 밑줄이 나와요.</DialogDescription>
+            <DialogTitle>
+              {index >= 0 ? `${index + 1}번 사진` : '사진'}
+              {order.length > 0 && <span className="ml-2 text-sm font-normal text-muted-foreground">{order.length}장 중</span>}
+            </DialogTitle>
+            <DialogDescription>날짜와 코멘트는 종이에 그대로 인쇄돼요. 비우면 손글씨용 밑줄이 나와요. Ctrl+Enter로 다음 사진.</DialogDescription>
           </DialogHeader>
 
           {photo && (
@@ -102,6 +111,12 @@ export function PhotoEditDialog({ photoId, pages, measurer, onClose }: Props) {
                   <Textarea
                     value={photo.comment}
                     onChange={(e) => onCommentChange(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                        e.preventDefault()
+                        goNext()
+                      }
+                    }}
                     rows={Math.min(placed?.commentLines ?? 2, 6)}
                     placeholder="비워 두면 손으로 쓸 수 있어요"
                     aria-invalid={full || undefined}
@@ -116,7 +131,15 @@ export function PhotoEditDialog({ photoId, pages, measurer, onClose }: Props) {
             <Button variant="destructive" size="sm" onClick={() => setConfirmDelete(true)}>
               <Trash2Icon data-icon="inline-start" /> 이 사진 삭제
             </Button>
-            <Button onClick={onClose}>완료</Button>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" disabled={!prev} onClick={() => prev && onSelect(prev)} aria-label="이전 사진">
+                <ChevronLeftIcon data-icon="inline-start" /> 이전
+              </Button>
+              <Button variant="outline" size="sm" disabled={!next} onClick={() => next && onSelect(next)} aria-label="다음 사진">
+                다음 <ChevronRightIcon data-icon="inline-end" />
+              </Button>
+              <Button onClick={onClose}>완료</Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
