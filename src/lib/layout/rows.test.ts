@@ -51,8 +51,9 @@ describe('breakIntoRows', () => {
       }
     })
 
-    it('large: two portraits still pair up', () => {
-      expect(breakIntoRows(ph(2, P), metricsFor('large')).map((r) => r.photos.length)).toEqual([2])
+    it('large: landscape, portrait, portrait, landscape → four single rows in order', () => {
+      const rows = breakIntoRows([{ id: 'a', aspect: L }, { id: 'b', aspect: P }, { id: 'c', aspect: P }, { id: 'd', aspect: L }], metricsFor('large'))
+      expect(rows.map((r) => r.photos.map((p) => p.id))).toEqual([['a'], ['b'], ['c'], ['d']])
     })
   })
 
@@ -124,13 +125,13 @@ describe('breakIntoRows', () => {
       }
     })
 
-    it('large: portraits go two per row, never three (three would shrink to 보통 size)', () => {
-      const rows = breakIntoRows(ph(4, P), metricsFor('large'))
-      expect(rows.map((r) => r.photos.length)).toEqual([2, 2])
-      const three = breakIntoRows(ph(3, P), metricsFor('large'))
-      expect(three.map((r) => r.photos.length)).toEqual([2, 1])
-      expect(three[0].photoH).toBeGreaterThan(100) // two big portraits, then one alone with a side comment
-      expect(three[1].wideComment).toBe(true)
+    it('large: portraits also go one per row with a side comment (a pair would strand the row before it on a page of its own)', () => {
+      const rows = breakIntoRows(ph(3, P), metricsFor('large'))
+      expect(rows.map((r) => r.photos.length)).toEqual([1, 1, 1])
+      for (const r of rows) {
+        expect(r.photoH).toBeCloseTo(85 * 1.25, 3)
+        expect(r.wideComment).toBe(true)
+      }
     })
 
     it('normal: landscapes go two per row', () => {

@@ -19,7 +19,7 @@ describe('metricsFor', () => {
     expect(metricsFor('xlarge').baseRowH).toBe(150)
     expect(metricsFor('large').commentLinePitch).toBe(10)
     expect(metricsFor('xlarge').sideCommentMaxLines).toBe(8)
-    expect(['small', 'normal', 'large', 'xlarge'].map((p) => metricsFor(p as never).maxPerRow)).toEqual([3, 3, 2, 1])
+    expect(['small', 'normal', 'large', 'xlarge'].map((p) => metricsFor(p as never).maxPerRow)).toEqual([3, 3, 1, 1])
     expect(['small', 'normal', 'large', 'xlarge'].map((p) => metricsFor(p as never).maxMixedPerRow)).toEqual([3, 2, 1, 1])
     expect(metricsFor('large').lonePageStretch).toBe(1.6)
     expect(metricsFor('large').minSideCommentW).toBe(40)

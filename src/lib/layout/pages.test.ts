@@ -154,6 +154,22 @@ describe('a page made only of side-comment rows', () => {
     expect(p.dateBox.y + p.dateBox.h + p.photo.h).toBeCloseTo(36 + 249, 3) // the page is exactly full
   })
 
+  it('large: landscape, portrait, portrait, landscape → two pages of two, nobody stranded alone', () => {
+    const pages = layoutAlbum([{ id: 'a', aspect: 4 / 3 }, { id: 'b', aspect: 3 / 4 }, { id: 'c', aspect: 3 / 4 }, { id: 'd', aspect: 4 / 3 }], 'large')
+    expect(pages.map((pg) => pg.photos.map((p) => p.id))).toEqual([['a', 'b'], ['c', 'd']])
+    expect(pages[0].photos[1].photo.h).toBeCloseTo(249 - 8 - 6 - 85 * 1.25, 3) // the portrait below the landscape grows
+    expect(pages[1].photos[0].photo.h).toBeCloseTo(249 - 8 - 6 - 85 * 1.25, 3) // and so does the one above
+  })
+
+  it('large: two portraits stack, side comments, sharing the leftover height equally (≈90×120 each)', () => {
+    const pages = layoutAlbum([{ id: 'a', aspect: 3 / 4 }, { id: 'b', aspect: 3 / 4 }], 'large')
+    expect(pages).toHaveLength(1)
+    for (const p of pages[0].photos) {
+      expect(p.sideComment).toBe(true)
+      expect(p.photo.h).toBeCloseTo((249 - 8 - 6) / 2, 3) // 117.5
+    }
+  })
+
   it('growth never exceeds 1.6× base height even with room to spare', () => {
     const pages = layoutAlbum([{ id: 'p', aspect: 3 / 4 }, { id: 'q', aspect: 1 / 2 }], 'xlarge')
     for (const page of pages) for (const ph of page.photos) expect(ph.photo.h).toBeLessThanOrEqual(150 * 1.6 + 1e-6)
