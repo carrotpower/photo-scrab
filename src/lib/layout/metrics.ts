@@ -37,8 +37,10 @@ export interface LayoutMetrics {
   /** Most photos a row may hold when it mixes landscape and portrait: 보통 2 (a portrait beside a landscape and
    *  another portrait came out 47mm wide), 크게 1 (each stands alone with a side comment, two to a page). */
   maxMixedPerRow: number
-  /** How far the last row may grow above baseRowH to reach full width. */
-  maxStretch: 1.25
+  /** How far the last row (or a lone photo's row) may grow above baseRowH to reach full width.
+   *  작게 allows a full row of three portraits (78mm, the tallest row the album has anyway), so three
+   *  leftover portraits fill the width like 보통 instead of hugging the left at 41×55. */
+  maxStretch: number
   /** A photo that has a page to itself may grow this far above baseRowH... */
   lonePageStretch: 1.6
   /** ...as long as its side comment keeps at least this width. */
@@ -47,8 +49,9 @@ export interface LayoutMetrics {
   shrinkWeight: 6
   /** Cost weight when a row ends up taller than baseRowH. */
   growWeight: 0.2
-  /** Cost added per single-photo row that is not the last row. */
-  singlePenalty: 0.18
+  /** Cost added per single-photo row that is not the last row. 작게 raises it so three portraits
+   *  stay together in a 78mm row instead of one being peeled off alone (base 44 makes 78 look "too tall"). */
+  singlePenalty: number
   /** Cost added to a single-photo last row. */
   lastSinglePenalty: 0.05
   /** Minimum free width beside a lone photo for its comment to sit at the side. */
@@ -61,6 +64,11 @@ export interface LayoutMetrics {
 const BASE_ROW_H: Record<SizePreset, number> = { normal: 65, large: 85, small: 44, xlarge: 150 }
 const MAX_PER_ROW: Record<SizePreset, number> = { small: 3, normal: 3, large: 2, xlarge: 1 }
 const MAX_MIXED_PER_ROW: Record<SizePreset, number> = { small: 3, normal: 2, large: 1, xlarge: 1 }
+const PORTRAIT_ASPECT = 3 / 4
+/** Height of a width-justified row of three 3:4 portraits (≈78mm): the tallest row 작게 ever builds. */
+const FULL_PORTRAIT_ROW_H = (186 - 2 * 5) / (3 * PORTRAIT_ASPECT)
+const MAX_STRETCH: Record<SizePreset, number> = { small: FULL_PORTRAIT_ROW_H / BASE_ROW_H.small, normal: 1.25, large: 1.25, xlarge: 1.25 }
+const SINGLE_PENALTY: Record<SizePreset, number> = { small: 0.4, normal: 0.18, large: 0.18, xlarge: 0.18 }
 
 export function metricsFor(preset: SizePreset): LayoutMetrics {
   return {
@@ -80,12 +88,12 @@ export function metricsFor(preset: SizePreset): LayoutMetrics {
     maxPerRow: MAX_PER_ROW[preset],
     pairByPosition: preset === 'large',
     maxMixedPerRow: MAX_MIXED_PER_ROW[preset],
-    maxStretch: 1.25,
+    maxStretch: MAX_STRETCH[preset],
     lonePageStretch: 1.6,
     minSideCommentW: 40,
     shrinkWeight: 6,
     growWeight: 0.2,
-    singlePenalty: 0.18,
+    singlePenalty: SINGLE_PENALTY[preset],
     lastSinglePenalty: 0.05,
     minSideComment: 30,
   }

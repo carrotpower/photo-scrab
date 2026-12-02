@@ -45,7 +45,7 @@ describe('editorStore', () => {
     await useEditorStore.getState().load(a.id)
     useEditorStore.getState().setPreset('small')
     expect(useEditorStore.getState().album!.sizePreset).toBe('small')
-    expect(selectPages(useEditorStore.getState())[0].photos[0].photo.h).toBeCloseTo(44 * 1.6, 6) // 페이지에 혼자인 사진은 기준의 1.6배
+    expect(selectPages(useEditorStore.getState())[0].photos[0].photo.h).toBeCloseTo((186 - 10) / (3 * 0.75), 6) // 작게의 1장 줄 상한(78mm)이 1.6배(70mm)보다 커서 그대로
     await settle()
     expect((await getAlbum(a.id))!.sizePreset).toBe('small')
   })

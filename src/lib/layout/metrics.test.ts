@@ -23,6 +23,11 @@ describe('metricsFor', () => {
     expect(['small', 'normal', 'large', 'xlarge'].map((p) => metricsFor(p as never).pairByPosition)).toEqual([false, false, true, false])
     expect(['small', 'normal', 'large', 'xlarge'].map((p) => metricsFor(p as never).maxMixedPerRow)).toEqual([3, 2, 1, 1])
     expect(metricsFor('large').lonePageStretch).toBe(1.6)
+    // 작게: a last row may grow to a full row of three portraits (78.2mm), the tallest row the album has anyway.
+    expect(metricsFor('small').maxStretch * 44).toBeCloseTo((186 - 10) / (3 * 0.75), 3)
+    expect(metricsFor('normal').maxStretch).toBe(1.25)
+    expect(metricsFor('large').maxStretch).toBe(1.25)
+    expect(['small', 'normal', 'large', 'xlarge'].map((p) => metricsFor(p as never).singlePenalty)).toEqual([0.4, 0.18, 0.18, 0.18])
     expect(metricsFor('large').minSideCommentW).toBe(40)
     expect(metricsFor('normal').commentH).toBe(20) // 10mm 간격 밑줄 2개
     expect(contentWidth(metricsFor('large'))).toBe(186)

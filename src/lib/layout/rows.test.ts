@@ -157,6 +157,39 @@ describe('breakIntoRows', () => {
       expect(breakIntoRows(ph(6, L), metricsFor('normal')).map((r) => r.photos.length)).toEqual([2, 2, 2])
     })
 
+    it('small: three leftover portraits fill the last row at 59×78 like 보통 does, not 41×55 hugging the left', () => {
+      const rows = breakIntoRows([...ph(3, L), ...ph(3, P)], metricsFor('small'))
+      expect(rows.map((r) => r.photos.length)).toEqual([3, 3])
+      expect(rows[1].photoH).toBeCloseTo((186 - 10) / (3 * P), 3) // 78.2
+      expect(rows[1].width).toBeCloseTo(186, 3)
+    })
+
+    it('small: two leftover portraits stop at 78mm and stay left-aligned instead of growing to 121mm', () => {
+      const rows = breakIntoRows(ph(2, P), metricsFor('small'))
+      expect(rows.map((r) => r.photos.length)).toEqual([2])
+      expect(rows[0].photoH).toBeCloseTo((186 - 10) / (3 * P), 3)
+      expect(rows[0].width).toBeLessThan(186)
+    })
+
+    it('small: two leftover landscapes fill the last row at 90×68', () => {
+      const rows = breakIntoRows(ph(5, L), metricsFor('small'))
+      expect(rows.map((r) => r.photos.length)).toEqual([3, 2])
+      expect(rows[1].photoH).toBeCloseTo((186 - 5) / (2 * L), 3)
+      expect(rows[1].width).toBeCloseTo(186, 3)
+    })
+
+    it('small: three portraits before a landscape stay together instead of one being peeled off alone', () => {
+      const rows = breakIntoRows([...ph(3, P), ...ph(1, L)], metricsFor('small'))
+      expect(rows.map((r) => r.photos.length)).toEqual([3, 1])
+    })
+
+    it('small: a lone last photo grows to the same 78mm cap with a side comment', () => {
+      const rows = breakIntoRows(ph(4, L), metricsFor('small'))
+      expect(rows.map((r) => r.photos.length)).toEqual([3, 1])
+      expect(rows[1].photoH).toBeCloseTo((186 - 10) / (3 * P), 3)
+      expect(rows[1].wideComment).toBe(true)
+    })
+
     it('small: landscapes go three per row', () => {
       const rows = breakIntoRows(ph(6, L), metricsFor('small'))
       expect(rows.map((r) => r.photos.length)).toEqual([3, 3])
