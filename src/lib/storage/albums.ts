@@ -1,6 +1,6 @@
 import { orderAfterAdding, sortByTime } from '@/lib/model/ordering'
 import type { Album, ImportedPhoto, PhotoRecord, SizePreset } from '@/lib/model/types'
-import { db, newId, nowIso } from './db'
+import { db, fromStored, newId, nowIso, readPhotoBytes, toStored } from './db'
 
 type AlbumPatch = Partial<Pick<Album, 'title' | 'sizePreset' | 'photoOrder' | 'manuallyOrdered'>>
 type PhotoPatch = Partial<Pick<PhotoRecord, 'comment' | 'capturedAt'>>
@@ -45,7 +45,7 @@ export async function getPhotos(albumId: string): Promise<PhotoRecord[]> {
   const album = await db.albums.get(albumId)
   if (!album) return []
   const records = await db.photos.where('albumId').equals(albumId).toArray()
-  const byId = new Map(records.map((p) => [p.id, p]))
+  const byId = new Map(records.map((p) => [p.id, fromStored(p)]))
   return album.photoOrder.flatMap((id) => {
     const p = byId.get(id)
     return p ? [p] : []
@@ -58,6 +58,7 @@ export async function getPhotos(albumId: string): Promise<PhotoRecord[]> {
  * records in input order.
  */
 export async function addPhotos(albumId: string, imported: ImportedPhoto[]): Promise<PhotoRecord[]> {
+  const bytes = await readPhotoBytes(imported) // before the transaction, see readPhotoBytes
   return db.transaction('rw', db.albums, db.photos, async () => {
     const album = await db.albums.get(albumId)
     if (!album) throw new Error(`album not found: ${albumId}`)
@@ -75,7 +76,7 @@ export async function addPhotos(albumId: string, imported: ImportedPhoto[]): Pro
       originalName: p.originalName,
       selectionIndex: nextIndex + i,
     }))
-    await db.photos.bulkAdd(records)
+    await db.photos.bulkAdd(records.map((r, i) => toStored(r, bytes[i])))
     const photoOrder = orderAfterAdding(album, existing, records)
     await db.albums.update(albumId, { photoOrder, updatedAt: nowIso() })
     return records

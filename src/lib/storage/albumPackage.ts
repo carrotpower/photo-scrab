@@ -1,6 +1,6 @@
 import { strToU8, strFromU8, unzipSync, zipSync, type Zippable } from 'fflate'
 import type { Album, PhotoRecord, SizePreset } from '@/lib/model/types'
-import { db, newId, nowIso } from './db'
+import { db, fromStored, newId, nowIso, readPhotoBytes, toStored } from './db'
 
 export const PACKAGE_SCHEMA_VERSION = 1
 
@@ -26,7 +26,7 @@ const SIZE_PRESETS: SizePreset[] = ['normal', 'large', 'small', 'xlarge']
 export async function exportAlbumPackage(albumId: string): Promise<Blob> {
   const album = await db.albums.get(albumId)
   if (!album) throw new Error(`album not found: ${albumId}`)
-  const photos = await db.photos.where('albumId').equals(albumId).toArray()
+  const photos = (await db.photos.where('albumId').equals(albumId).toArray()).map(fromStored)
 
   const json: PackageJson = {
     schemaVersion: PACKAGE_SCHEMA_VERSION,
@@ -109,8 +109,9 @@ export async function importAlbumPackage(blob: Blob): Promise<Album> {
     createdAt: now,
     updatedAt: now,
   }
+  const bytes = await readPhotoBytes(records) // before the transaction, see readPhotoBytes
   await db.transaction('rw', db.albums, db.photos, async () => {
-    await db.photos.bulkAdd(records)
+    await db.photos.bulkAdd(records.map((r, i) => toStored(r, bytes[i])))
     await db.albums.add(album)
   })
   return album

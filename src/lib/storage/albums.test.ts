@@ -89,3 +89,40 @@ describe('albums storage', () => {
     expect((await getAlbum(b.id))!.sizePreset).toBe('small')
   })
 })
+
+describe('photo bytes on disk', () => {
+  it('stores JPEG bytes as ArrayBuffers (Safari cannot keep Blobs in IndexedDB) and reads them back as Blobs', async () => {
+    const a = await createAlbum('바이트', 'normal')
+    const [rec] = await addPhotos(a.id, [imp('a.jpg', null)])
+    const raw = (await db.photos.get(rec.id)) as unknown as Record<string, unknown>
+    expect(raw.printBytes).toBeInstanceOf(ArrayBuffer)
+    expect(raw.thumbBytes).toBeInstanceOf(ArrayBuffer)
+    expect(raw.printBlob).toBeUndefined()
+    const [back] = await getPhotos(a.id)
+    expect(back.printBlob).toBeInstanceOf(Blob)
+    expect(back.printBlob.type).toBe('image/jpeg')
+    expect(new Uint8Array(await back.printBlob.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]))
+    expect(rec.printBlob).toBeInstanceOf(Blob) // the records handed back from addPhotos are app-side too
+  })
+
+  it('still reads records an older version stored with Blobs', async () => {
+    const a = await createAlbum('옛날', 'normal')
+    const legacy = {
+      id: 'old-1',
+      albumId: a.id,
+      printBlob: blob(),
+      thumbBlob: blob(),
+      width: 4,
+      height: 3,
+      capturedAt: null,
+      comment: '',
+      originalName: 'old.jpg',
+      selectionIndex: 0,
+    }
+    await db.photos.add(legacy as never)
+    await updateAlbum(a.id, { photoOrder: ['old-1'] })
+    const [back] = await getPhotos(a.id)
+    expect(back.printBlob).toBeInstanceOf(Blob)
+    expect(back.printBlob.size).toBe(3)
+  })
+})

@@ -130,6 +130,7 @@ B 방식으로 포장할 수 있어 길이 막히지 않는다. 사용자가 "�
   pdf-lib 내장 fontkit은 이 폰트의 서브셋을 깨뜨리므로 최신 fontkit 3을 어댑터로
   연결해 쓴다. 화면 미리보기의 글자 폭 측정도 같은 폰트 바이트를 같은 fontkit으로
   읽어 쓰므로 미리보기와 PDF의 글자 배치가 일치한다.
+- 사진 바이트는 Blob이 아니라 ArrayBuffer로 저장한다. WebKit(사파리)은 IndexedDB에 Blob을 넣으면 "Error preparing Blob/File data to be stored in object store"로 실패하고, Dexie 트랜잭션 안에서 `blob.arrayBuffer()` 같은 비-IDB promise를 기다리면 트랜잭션이 먼저 닫힌다(TransactionInactiveError). 그래서 바이트 읽기는 트랜잭션 밖에서, 변환은 저장 경계(`db.ts`의 `toStored`/`fromStored`)에서 한다. 예전 Blob 레코드는 그대로 읽는다.
 - 로컬 저장: IndexedDB(Dexie). 앨범 = 메타(제목, 크기 설정, 사진 순서) + 사진별
   데이터(코멘트, 날짜, 축소 이미지).
 - 배포: GitHub Pages 정적 호스팅, **공개 저장소**(사용자 동의). 무료 계정은 공개 저장소만
