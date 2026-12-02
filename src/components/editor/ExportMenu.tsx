@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FileDownIcon, PackageIcon, Share2Icon } from 'lucide-react'
+import { CopyIcon, FileDownIcon, PackageIcon, Share2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { create } from 'zustand'
 import { Button } from '@/components/ui/button'
@@ -63,9 +63,11 @@ export function ShareReadyDialog() {
   const ready = useReadyFile((s) => s.ready)
   const setReady = useReadyFile((s) => s.setReady)
   const [sharing, setSharing] = useState(false)
-  if (!ready) return <Dialog open={false} />
+  // Why the browser refused the share sheet, shown in its own dialog so it can be copied and reported.
+  const [failure, setFailure] = useState<string | null>(null)
 
   const share = async () => {
+    if (!ready) return
     setSharing(true)
     try {
       // Called directly from the tap so the browser still counts it as a user gesture.
@@ -78,8 +80,7 @@ export function ShareReadyDialog() {
       })
       if (outcome === 'cancelled') return // the sheet was closed: keep the dialog so they can retry or save
       if (outcome === 'fallback') {
-        // The browser refused the sheet; say why so the reason can be reported.
-        toast.warning('공유 창을 열지 못해 파일로 저장했어요', { description: reason, duration: 15_000 })
+        setFailure(`${reason}\n\n${navigator.userAgent}`)
       } else {
         toast.success(outcome === 'shared' ? sharedMessage(ready.kind) : savedMessage(ready.kind))
       }
@@ -89,32 +90,64 @@ export function ShareReadyDialog() {
     }
   }
   const save = () => {
+    if (!ready) return
     downloadBlob(ready.blob, ready.filename)
     toast.success(savedMessage(ready.kind))
     setReady(null)
   }
+  const copyFailure = async () => {
+    if (!failure) return
+    try {
+      await navigator.clipboard.writeText(failure)
+      toast.success('복사했어요')
+    } catch {
+      toast.error('복사하지 못했어요. 문구를 길게 눌러 복사해 주세요.')
+    }
+  }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && setReady(null)}>
-      <DialogContent className="sm:max-w-xs">
-        <DialogHeader>
-          <DialogTitle>{ready.kind === 'pdf' ? 'PDF가 준비됐어요' : '앨범 파일이 준비됐어요'}</DialogTitle>
-          <DialogDescription>
-            {ready.kind === 'pdf'
-              ? '공유를 누르면 카톡, 프린터 앱, 파일에 저장 중에 고를 수 있어요.'
-              : '공유를 누르면 카톡 등으로 가족에게 보낼 수 있어요. 받는 쪽에서 앨범 가져오기로 열어요.'}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline" onClick={save} disabled={sharing}>
-            <FileDownIcon data-icon="inline-start" /> 저장
-          </Button>
-          <Button onClick={share} disabled={sharing}>
-            <Share2Icon data-icon="inline-start" /> 공유
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog open={ready !== null} onOpenChange={(open) => !open && setReady(null)}>
+        {ready && (
+          <DialogContent className="sm:max-w-xs">
+            <DialogHeader>
+              <DialogTitle>{ready.kind === 'pdf' ? 'PDF가 준비됐어요' : '앨범 파일이 준비됐어요'}</DialogTitle>
+              <DialogDescription>
+                {ready.kind === 'pdf'
+                  ? '공유를 누르면 카톡, 프린터 앱, 파일에 저장 중에 고를 수 있어요.'
+                  : '공유를 누르면 카톡 등으로 가족에게 보낼 수 있어요. 받는 쪽에서 앨범 가져오기로 열어요.'}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={save} disabled={sharing}>
+                <FileDownIcon data-icon="inline-start" /> 저장
+              </Button>
+              <Button onClick={share} disabled={sharing}>
+                <Share2Icon data-icon="inline-start" /> 공유
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
+
+      <Dialog open={failure !== null} onOpenChange={(open) => !open && setFailure(null)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>공유 창을 열지 못해 파일로 저장했어요</DialogTitle>
+            <DialogDescription>이 브라우저가 공유를 거부한 이유예요. 복사해서 보내 주시면 원인을 찾을 수 있어요.</DialogDescription>
+          </DialogHeader>
+          <pre className="max-h-48 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap break-all select-text">{failure}</pre>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setFailure(null)}>
+              닫기
+            </Button>
+            <Button onClick={copyFailure}>
+              <CopyIcon data-icon="inline-start" /> 복사
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
 
