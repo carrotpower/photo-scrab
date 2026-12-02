@@ -94,9 +94,13 @@ describe('breakIntoRows', () => {
       }
     })
 
-    it('large: portraits still go two per row', () => {
+    it('large: portraits go two per row, never three (three would shrink to 보통 size)', () => {
       const rows = breakIntoRows(ph(4, P), metricsFor('large'))
       expect(rows.map((r) => r.photos.length)).toEqual([2, 2])
+      const three = breakIntoRows(ph(3, P), metricsFor('large'))
+      expect(three.map((r) => r.photos.length)).toEqual([2, 1])
+      expect(three[0].photoH).toBeGreaterThan(100) // two big portraits, then one alone with a side comment
+      expect(three[1].wideComment).toBe(true)
     })
 
     it('normal: landscapes go two per row', () => {

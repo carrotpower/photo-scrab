@@ -27,8 +27,9 @@ function baseRowHeight(row: Row, m: LayoutMetrics): number {
  * Pack rows onto pages in order, then fill each page's leftover height by
  * growing the below-photo comment boxes (up to commentHMax) and sharing what
  * remains equally between the top, the gaps between rows and the bottom, so the
- * rows sit centred instead of drifting apart. The final page is left top-aligned at
- * base sizes when it is less than half full.
+ * rows sit centred instead of drifting apart. The final page of a multi-page album is
+ * left top-aligned at base sizes when it is less than half full; a one-page album is
+ * always filled so a short album does not hug the top of an otherwise empty page.
  */
 export function paginate(rows: Row[], m: LayoutMetrics): Page[] {
   const bodyH = bodyHeight(m)
@@ -52,7 +53,8 @@ export function paginate(rows: Row[], m: LayoutMetrics): Page[] {
 
   return groups.map((group, index) => ({
     index,
-    photos: placeRows(group, index === groups.length - 1, m),
+    // Only the last of several pages hugs the top; a one-page album is filled like any other page.
+    photos: placeRows(group, groups.length > 1 && index === groups.length - 1, m),
   }))
 }
 

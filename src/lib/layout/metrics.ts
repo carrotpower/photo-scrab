@@ -28,7 +28,8 @@ export interface LayoutMetrics {
   sideCommentMaxLines: 8
   rowGap: 6
   photoGap: 5
-  maxPerRow: 3
+  /** Most photos one row may hold; 크게 stops at 2 so three portraits are not shrunk to 보통 size, 아주 크게 at 1. */
+  maxPerRow: number
   /** How far the last row may grow above baseRowH to reach full width. */
   maxStretch: 1.25
   /** Cost weight when a row ends up shorter than baseRowH; shrinking hurts more than growing. */
@@ -47,6 +48,7 @@ export interface LayoutMetrics {
 // so each preset is tuned so its base height lands on a different count per row.
 // xlarge: 150 is above any width-justified pair, so every photo stands alone (one per page).
 const BASE_ROW_H: Record<SizePreset, number> = { normal: 65, large: 85, small: 44, xlarge: 150 }
+const MAX_PER_ROW: Record<SizePreset, number> = { small: 3, normal: 3, large: 2, xlarge: 1 }
 
 export function metricsFor(preset: SizePreset): LayoutMetrics {
   return {
@@ -63,7 +65,7 @@ export function metricsFor(preset: SizePreset): LayoutMetrics {
     sideCommentMaxLines: 8,
     rowGap: 6,
     photoGap: 5,
-    maxPerRow: 3,
+    maxPerRow: MAX_PER_ROW[preset],
     maxStretch: 1.25,
     shrinkWeight: 6,
     growWeight: 0.2,

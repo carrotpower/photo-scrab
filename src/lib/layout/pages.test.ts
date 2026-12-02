@@ -28,7 +28,8 @@ describe('paginate', () => {
   })
 
   it('first row starts at bodyTop and date box sits above the photo', () => {
-    const [page] = paginate([row(2, 65)], m) // 반도 안 찬 마지막 페이지 → 채움 없음
+    // Two pages so the second, half-empty one is top-aligned at base sizes.
+    const [, page] = paginate([row(2, 65), row(2, 65), row(2, 65)], m)
     const p = page.photos[0]
     expect(p.dateBox.y).toBe(36)
     expect(p.dateBox.h).toBe(4)
@@ -55,7 +56,13 @@ describe('paginate', () => {
     expect(bottom.commentBox.y + bottom.commentBox.h).toBeCloseTo(36 + 249 - 15, 6) // 아래에도 15mm
   })
 
-  it('a last page less than half full is top-aligned with base sizes', () => {
+  it('a single-page album is filled like any other page instead of hugging the top', () => {
+    const [page] = paginate([row(3, 78)], m) // one short row, 102mm of 249
+    expect(page.photos[0].dateBox.y).toBeGreaterThan(36)
+    expect(page.photos[0].commentBox.h).toBeCloseTo(30, 6)
+  })
+
+  it('the last of several pages, when less than half full, is top-aligned with base sizes', () => {
     const pages = paginate([row(2, 65), row(2, 65), row(2, 65)], m)
     const last = pages[1].photos[0]
     expect(last.dateBox.y).toBe(36)
@@ -101,7 +108,8 @@ describe('layoutAlbum', () => {
     expect(p.sideComment).toBe(true)
     expect(p.commentBox.h).toBeCloseTo(85 * 1.25, 3)
     expect(p.commentLines).toBe(8) // 106mm would fit 10 lines; capped at 8 so the box is not a wall of rules
-    expect(paginate([row(2, 65)], metricsFor('normal')).flatMap((pg) => pg.photos).every((q) => q.commentLines === 2)).toBe(true)
+    const [, second] = paginate([row(2, 65), row(2, 65), row(2, 65)], metricsFor('normal')) // top-aligned last page keeps 20mm boxes
+    expect(second.photos.every((q) => q.commentLines === 2)).toBe(true)
   })
 
   it('xlarge puts one photo on each page', () => {

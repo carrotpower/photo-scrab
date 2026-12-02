@@ -19,6 +19,7 @@ describe('metricsFor', () => {
     expect(metricsFor('xlarge').baseRowH).toBe(150)
     expect(metricsFor('large').commentLinePitch).toBe(10)
     expect(metricsFor('xlarge').sideCommentMaxLines).toBe(8)
+    expect(['small', 'normal', 'large', 'xlarge'].map((p) => metricsFor(p as never).maxPerRow)).toEqual([3, 3, 2, 1])
     expect(metricsFor('normal').commentH).toBe(20) // 10mm 간격 밑줄 2개
     expect(contentWidth(metricsFor('large'))).toBe(186)
     expect(bodyHeight(metricsFor('small'))).toBe(249)
