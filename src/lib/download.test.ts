@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { exportFileName } from './download'
+import { describe, it, expect, vi } from 'vitest'
+import { canShareFiles, exportFileName, shareOrDownload } from './download'
 
 describe('exportFileName', () => {
   it('uses the title with the extension', () => {
@@ -19,5 +19,48 @@ describe('exportFileName', () => {
 
   it('trims very long titles', () => {
     expect(exportFileName('가'.repeat(200), 'pdf')).toBe('가'.repeat(80) + '.pdf')
+  })
+})
+
+describe('shareOrDownload', () => {
+  const blob = new Blob(['x'], { type: 'application/pdf' })
+
+  it('opens the share sheet when the browser can share files', async () => {
+    const share = vi.fn(async (_data?: ShareData) => {})
+    const download = vi.fn()
+    const nav = { canShare: () => true, share }
+    const result = await shareOrDownload(blob, '앨범.pdf', '앨범', { nav, download })
+    expect(result).toBe('shared')
+    expect(download).not.toHaveBeenCalled()
+    const arg = share.mock.calls[0]![0]!
+    expect(arg.files?.[0]?.name).toBe('앨범.pdf')
+    expect(arg.files?.[0]?.type).toBe('application/pdf')
+    expect(arg.title).toBe('앨범')
+  })
+
+  it('downloads when the browser cannot share files', async () => {
+    const download = vi.fn()
+    expect(await shareOrDownload(blob, '앨범.pdf', '앨범', { nav: {}, download })).toBe('downloaded')
+    expect(await shareOrDownload(blob, '앨범.pdf', '앨범', { nav: { canShare: () => false, share: vi.fn() }, download })).toBe('downloaded')
+    expect(download).toHaveBeenCalledTimes(2)
+  })
+
+  it('reports a cancelled share sheet without downloading', async () => {
+    const share = vi.fn(async () => { throw new DOMException('cancelled', 'AbortError') })
+    const download = vi.fn()
+    expect(await shareOrDownload(blob, '앨범.pdf', '앨범', { nav: { canShare: () => true, share }, download })).toBe('cancelled')
+    expect(download).not.toHaveBeenCalled()
+  })
+
+  it('falls back to a download when sharing fails for another reason', async () => {
+    const share = vi.fn(async () => { throw new DOMException('no gesture', 'NotAllowedError') })
+    const download = vi.fn()
+    expect(await shareOrDownload(blob, '앨범.pdf', '앨범', { nav: { canShare: () => true, share }, download })).toBe('downloaded')
+    expect(download).toHaveBeenCalledTimes(1)
+  })
+
+  it('canShareFiles asks the browser about a file of that type', () => {
+    expect(canShareFiles('application/pdf', { canShare: (d) => d?.files?.[0]?.type === 'application/pdf', share: vi.fn() })).toBe(true)
+    expect(canShareFiles('application/pdf', {})).toBe(false)
   })
 })
