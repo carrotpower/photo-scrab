@@ -93,7 +93,10 @@ function mixesOrientations(group: PhotoAspect[]): boolean {
 function buildRow(group: PhotoAspect[], isLast: boolean, m: LayoutMetrics): Candidate {
   const W = contentWidth(m)
   const H0 = m.baseRowH
-  const cost = (h: number) => (h < H0 ? m.shrinkWeight : m.growWeight) * ((h - H0) / H0) ** 2
+  // The last row is meant to grow (up to maxStretch) to fill the width, so growing it is free;
+  // otherwise the DP would pull a photo forward into a 2-landscape row just to keep the last
+  // row near the base height. Shrinking below the base still costs.
+  const cost = (h: number) => (isLast && h >= H0 ? 0 : (h < H0 ? m.shrinkWeight : m.growWeight) * ((h - H0) / H0) ** 2)
 
   if (group.length === 1) {
     // A lone photo grows to the same 1.25x cap the last row gets, so it does not look lost.

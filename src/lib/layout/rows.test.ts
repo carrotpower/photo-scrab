@@ -191,6 +191,19 @@ describe('breakIntoRows', () => {
       expect(rows[1].wideComment).toBe(true)
     })
 
+    it('small: a last row growing within its cap is free, so a landscape is not pulled forward to make a 2-landscape row', () => {
+      // 가로·가로·가로·세로·가로: [LLL@44][PL@78], not [LL@68][LPL@52]
+      const rows = breakIntoRows([...ph(3, L), { id: 'p', aspect: P }, { id: 'l', aspect: L }], metricsFor('small'))
+      expect(rows.map((r) => r.photos.length)).toEqual([3, 2])
+      expect(rows[0].photoH).toBeCloseTo((186 - 10) / (3 * L), 3)
+    })
+
+    it('small: 가로·가로·세로·세로·가로 → [LLP][PL], not [LL][PPL]', () => {
+      const rows = breakIntoRows([...ph(2, L), ...ph(2, P), { id: 'l', aspect: L }], metricsFor('small'))
+      expect(rows.map((r) => r.photos.length)).toEqual([3, 2])
+      expect(rows[0].photos.map((p) => p.id)).toEqual(['pL-0', 'pL-1', 'pP-0'].map((id) => id.replace('pL', `p${L}`).replace('pP', `p${P}`)))
+    })
+
     it('small: landscapes go three per row', () => {
       const rows = breakIntoRows(ph(6, L), metricsFor('small'))
       expect(rows.map((r) => r.photos.length)).toEqual([3, 3])
