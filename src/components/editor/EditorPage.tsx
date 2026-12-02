@@ -16,7 +16,7 @@ import { metricsFor } from '@/lib/layout'
 import type { TextMeasurer } from '@/lib/text/measure'
 import { selectPages, useEditorStore } from '@/state/editorStore'
 import { EditorActions } from './EditorActions'
-import { ExportPackageItem, SavePdfButton } from './ExportMenu'
+import { ExportPackageItem, SavePdfButton, ShareReadyDialog } from './ExportMenu'
 import { PhotoEditDialog } from './PhotoEditDialog'
 import { PhotoStrip } from './PhotoStrip'
 import { TopBar } from './TopBar'
@@ -99,6 +99,7 @@ export function EditorPage() {
           <>
             <EditorActions extraItems={<ExportPackageItem />} />
             <SavePdfButton />
+            <ShareReadyDialog />
           </>
         }
       />

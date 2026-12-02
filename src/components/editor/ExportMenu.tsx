@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { FileDownIcon, PackageIcon, Share2Icon } from 'lucide-react'
 import { toast } from 'sonner'
+import { create } from 'zustand'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Progress, ProgressIndicator, ProgressTrack } from '@/components/ui/progress'
-import { canShareFiles, exportFileName, shareOrDownload, type ShareOutcome } from '@/lib/download'
+import { canShareFiles, downloadBlob, exportFileName, shareOrDownload } from '@/lib/download'
 import { loadFontBytes } from '@/lib/font'
 import { metricsFor } from '@/lib/layout'
 import type { RenderPhoto } from '@/lib/pdf/render'
@@ -21,10 +22,89 @@ export const PACKAGE_SHARED = '앨범 파일을 보냈어요'
 const PDF_SHARE = canShareFiles('application/pdf')
 const ZIP_SHARE = canShareFiles('application/zip')
 
-function report(outcome: ShareOutcome, saved: string, shared: string) {
-  if (outcome === 'shared') toast.success(shared)
-  else if (outcome === 'downloaded') toast.success(saved)
-  // 'cancelled': the viewer closed the sheet, nothing to say
+/** A finished file waiting for the viewer to tap 공유 or 저장. */
+interface ReadyFile {
+  blob: Blob
+  filename: string
+  title: string
+  kind: 'pdf' | 'package'
+}
+
+/**
+ * Browsers open the share sheet only inside a fresh tap, and making the file takes
+ * seconds, so the file is prepared first and the sheet opens from a second tap in
+ * this dialog. Kept in a store because the menu item that starts an export unmounts
+ * when the menu closes.
+ */
+const useReadyFile = create<{ ready: ReadyFile | null; setReady: (r: ReadyFile | null) => void }>((set) => ({
+  ready: null,
+  setReady: (ready) => set({ ready }),
+}))
+
+function savedMessage(kind: ReadyFile['kind']) {
+  return kind === 'pdf' ? PDF_SAVED : PACKAGE_SAVED
+}
+function sharedMessage(kind: ReadyFile['kind']) {
+  return kind === 'pdf' ? PDF_SHARED : PACKAGE_SHARED
+}
+
+/** Hand a finished file over: straight to a download, or parked in the dialog on share-capable browsers. */
+function deliver(file: ReadyFile, share: boolean) {
+  if (share) {
+    useReadyFile.getState().setReady(file)
+  } else {
+    downloadBlob(file.blob, file.filename)
+    toast.success(savedMessage(file.kind))
+  }
+}
+
+/** The "준비됐어요" dialog with 공유 / 저장. Mount once near the export buttons. */
+export function ShareReadyDialog() {
+  const ready = useReadyFile((s) => s.ready)
+  const setReady = useReadyFile((s) => s.setReady)
+  const [sharing, setSharing] = useState(false)
+  if (!ready) return <Dialog open={false} />
+
+  const share = async () => {
+    setSharing(true)
+    try {
+      // Called directly from the tap so the browser still counts it as a user gesture.
+      const outcome = await shareOrDownload(ready.blob, ready.filename, ready.title)
+      if (outcome === 'cancelled') return // the sheet was closed: keep the dialog so they can retry or save
+      toast.success(outcome === 'shared' ? sharedMessage(ready.kind) : savedMessage(ready.kind))
+      setReady(null)
+    } finally {
+      setSharing(false)
+    }
+  }
+  const save = () => {
+    downloadBlob(ready.blob, ready.filename)
+    toast.success(savedMessage(ready.kind))
+    setReady(null)
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && setReady(null)}>
+      <DialogContent className="sm:max-w-xs">
+        <DialogHeader>
+          <DialogTitle>{ready.kind === 'pdf' ? 'PDF가 준비됐어요' : '앨범 파일이 준비됐어요'}</DialogTitle>
+          <DialogDescription>
+            {ready.kind === 'pdf'
+              ? '공유를 누르면 카톡, 프린터 앱, 파일에 저장 중에 고를 수 있어요.'
+              : '공유를 누르면 카톡 등으로 가족에게 보낼 수 있어요. 받는 쪽에서 앨범 가져오기로 열어요.'}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={save} disabled={sharing}>
+            <FileDownIcon data-icon="inline-start" /> 저장
+          </Button>
+          <Button onClick={share} disabled={sharing}>
+            <Share2Icon data-icon="inline-start" /> 공유
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
 }
 
 /** "PDF 저장" (or "PDF 공유" on phones) button for the top bar. Disabled with no photos. */
@@ -54,9 +134,15 @@ export function SavePdfButton() {
         fontBytes,
         metrics: metricsFor(s.album.sizePreset),
       })
-      const pdf = new Blob([bytes as BlobPart], { type: 'application/pdf' })
-      setBusy(false)
-      report(await shareOrDownload(pdf, exportFileName(s.album.title, 'pdf'), s.album.title || '앨범'), PDF_SAVED, PDF_SHARED)
+      deliver(
+        {
+          blob: new Blob([bytes as BlobPart], { type: 'application/pdf' }),
+          filename: exportFileName(s.album.title, 'pdf'),
+          title: s.album.title || '앨범',
+          kind: 'pdf',
+        },
+        PDF_SHARE,
+      )
     } catch (err) {
       console.error(err)
       toast.error('PDF를 만들지 못했어요. 다시 시도해 주세요.')
@@ -92,7 +178,10 @@ export function ExportPackageItem() {
     if (!s.album) return
     try {
       const blob = await exportAlbumPackage(s.album.id)
-      report(await shareOrDownload(blob, exportFileName(s.album.title, 'album.zip'), s.album.title || '앨범'), PACKAGE_SAVED, PACKAGE_SHARED)
+      deliver(
+        { blob, filename: exportFileName(s.album.title, 'album.zip'), title: s.album.title || '앨범', kind: 'package' },
+        ZIP_SHARE,
+      )
     } catch (err) {
       console.error(err)
       toast.error('앨범 파일을 만들지 못했어요.')
