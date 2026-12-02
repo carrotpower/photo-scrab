@@ -1,7 +1,7 @@
 import { DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy, horizontalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { XIcon } from 'lucide-react'
+import { GripHorizontalIcon, XIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { formatCaptured } from '@/lib/model/format'
 import type { PhotoRecord } from '@/lib/model/types'
@@ -24,10 +24,12 @@ export const NO_DATE = '날짜 없음'
 /** The stack of prints beside the desk: drag to reorder, tap to edit, ✕ to take out. */
 export function PhotoStrip({ photos, thumbUrls, selectedId, orientation = 'vertical', onSelect, onReorder, onRemove, overflowIds }: Props) {
   const vertical = orientation === 'vertical'
-  // Desktop strip: drag after 6px. Phone strip: long-press to drag so a swipe still scrolls the row.
+  // Desktop strip: the whole card drags after 6px. Phone strip: only the grip under each card
+  // drags (it is touch-action: none), so a swipe on the pictures still scrolls the row and the
+  // browser never turns a drag into a scroll halfway through.
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: vertical ? { distance: 6 } : { delay: 150, tolerance: 8 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
+    useSensor(PointerSensor, { activationConstraint: { distance: vertical ? 6 : 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
   const ids = photos.map((p) => p.id)
@@ -80,9 +82,11 @@ function StripItem({
   onSelect(): void
   onRemove(): void
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: photo.id })
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: photo.id })
   const style = { transform: CSS.Transform.toString(transform), transition }
   const date = formatCaptured(photo.capturedAt)
+  // Desktop: the card itself is the drag handle. Phone: the grip below it is.
+  const cardDrag = vertical ? { ...attributes, ...listeners } : {}
   return (
     <li
       ref={setNodeRef}
@@ -96,8 +100,7 @@ function StripItem({
       <button
         type="button"
         onClick={onSelect}
-        {...attributes}
-        {...listeners}
+        {...cardDrag}
         className={
           'paper block w-full overflow-hidden p-1.5 text-left outline-none transition-shadow focus-visible:ring-3 focus-visible:ring-ring/50 ' +
           (selected ? 'ring-2 ring-primary' : '')
@@ -129,6 +132,18 @@ function StripItem({
       >
         <XIcon className="size-3.5" />
       </button>
+      {!vertical && (
+        <button
+          type="button"
+          ref={setActivatorNodeRef}
+          {...attributes}
+          {...listeners}
+          className="mt-1 flex w-full touch-none items-center justify-center gap-1 rounded-md border border-rule bg-background py-1.5 text-[11px] leading-4 text-muted-foreground outline-none active:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+          aria-label={`${index + 1}번 사진 끌어서 순서 바꾸기`}
+        >
+          <GripHorizontalIcon className="size-3.5" /> 끌어서 이동
+        </button>
+      )}
     </li>
   )
 }

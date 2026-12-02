@@ -150,7 +150,7 @@ export function EditorPage() {
             <DrawerHeader className="flex-row items-center justify-between">
               <div>
                 <DrawerTitle>사진</DrawerTitle>
-                <DrawerDescription>길게 눌러 끌면 순서가 바뀌어요. 누르면 코멘트를 써요.</DrawerDescription>
+                <DrawerDescription>사진 아래 손잡이를 끌면 순서가 바뀌어요. 사진을 누르면 코멘트를 써요.</DrawerDescription>
               </div>
               <SizePresetToggle value={album.sizePreset} onChange={setPreset} size="sm" />
             </DrawerHeader>

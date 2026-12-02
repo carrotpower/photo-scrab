@@ -120,3 +120,23 @@ describe('layoutAlbum', () => {
     expect(pages[1].photos[0].commentLines).toBe(8) // 188mm tall box, still 8 lines
   })
 })
+
+describe('a page that holds a single photo', () => {
+  it('grows a lone portrait to 1.6× base height while keeping a 40mm side comment, and centres it', () => {
+    const pages = layoutAlbum(Array.from({ length: 3 }, (_, i) => ({ id: `p${i}`, aspect: 3 / 4 })), 'large')
+    expect(pages).toHaveLength(2)
+    const lone = pages[1].photos[0]
+    expect(lone.photo.h).toBeCloseTo(85 * 1.6, 3)
+    expect(lone.photo.w).toBeCloseTo(85 * 1.6 * 0.75, 3)
+    expect(lone.sideComment).toBe(true)
+    expect(lone.commentBox.w).toBeCloseTo(186 - 85 * 1.6 * 0.75 - 5, 3)
+    expect(lone.dateBox.y).toBeGreaterThan(36) // tall enough to be centred, not top-aligned
+  })
+
+  it('leaves a lone landscape alone when growing would squeeze the side comment under 40mm', () => {
+    const pages = layoutAlbum(Array.from({ length: 3 }, (_, i) => ({ id: `l${i}`, aspect: 4 / 3 })), 'large')
+    expect(pages).toHaveLength(2)
+    const lone = pages[1].photos[0]
+    expect(lone.photo.h).toBeCloseTo(85 * 1.25, 3)
+  })
+})

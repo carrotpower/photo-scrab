@@ -32,6 +32,10 @@ export interface LayoutMetrics {
   maxPerRow: number
   /** How far the last row may grow above baseRowH to reach full width. */
   maxStretch: 1.25
+  /** A photo that has a page to itself may grow this far above baseRowH... */
+  lonePageStretch: 1.6
+  /** ...as long as its side comment keeps at least this width. */
+  minSideCommentW: 40
   /** Cost weight when a row ends up shorter than baseRowH; shrinking hurts more than growing. */
   shrinkWeight: 6
   /** Cost weight when a row ends up taller than baseRowH. */
@@ -67,6 +71,8 @@ export function metricsFor(preset: SizePreset): LayoutMetrics {
     photoGap: 5,
     maxPerRow: MAX_PER_ROW[preset],
     maxStretch: 1.25,
+    lonePageStretch: 1.6,
+    minSideCommentW: 40,
     shrinkWeight: 6,
     growWeight: 0.2,
     singlePenalty: 0.18,

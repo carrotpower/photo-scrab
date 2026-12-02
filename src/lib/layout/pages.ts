@@ -63,9 +63,25 @@ function linesFor(boxH: number, m: LayoutMetrics): number {
   return Math.max(1, Math.floor(boxH / m.commentLinePitch))
 }
 
-function placeRows(group: Row[], isLastPage: boolean, m: LayoutMetrics): PlacedPhoto[] {
+/**
+ * A side-comment photo that has the whole page to itself grows to lonePageStretch × base
+ * height, as long as the side comment keeps minSideCommentW. Landscapes usually cannot
+ * grow (the comment would vanish) and stay as the row engine sized them.
+ */
+function growLonePhoto(row: Row, m: LayoutMetrics): Row {
+  if (!row.wideComment || row.photos.length !== 1) return row
+  const p = row.photos[0]
+  const aspect = p.w / row.photoH
+  const photoH = Math.min(m.baseRowH * m.lonePageStretch, (contentWidth(m) - m.minSideCommentW - m.photoGap) / aspect)
+  if (photoH <= row.photoH) return row
+  const w = aspect * photoH
+  return { ...row, photoH, width: w, photos: [{ ...p, w }] }
+}
+
+function placeRows(rows: Row[], isLastPage: boolean, m: LayoutMetrics): PlacedPhoto[] {
   const bodyH = bodyHeight(m)
   const W = contentWidth(m)
+  const group = rows.length === 1 ? [growLonePhoto(rows[0], m)] : rows
   const used = group.reduce((s, r) => s + baseRowHeight(r, m), 0) + (group.length - 1) * m.rowGap
   const leftover = Math.max(0, bodyH - used)
   const fill = !(isLastPage && used < bodyH / 2) && leftover > 0
