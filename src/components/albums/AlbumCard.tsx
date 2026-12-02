@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { PRESET_LABELS } from '@/components/common/SizePresetToggle'
+import { BINDING_LABELS } from '@/components/editor/BindingDialog'
 import { PageSvg, type PreviewPhoto } from '@/components/preview/PageSvg'
 import { metricsFor } from '@/lib/layout'
 import type { Album, PhotoRecord } from '@/lib/model/types'
@@ -80,7 +81,7 @@ export function AlbumCard({ album, onDelete }: Props) {
             pageCount={preview.pageCount}
             title={album.title}
             photos={previewPhotos}
-            metrics={metricsFor(album.sizePreset)}
+            metrics={metricsFor(album.sizePreset, album.binding)}
             measurer={null}
             className=""
           />
@@ -90,7 +91,8 @@ export function AlbumCard({ album, onDelete }: Props) {
         <div className="min-w-0">
           <h3 className="truncate text-sm font-semibold">{album.title || UNTITLED}</h3>
           <p className="text-xs text-muted-foreground">
-            사진 {photos.length}장 · {PRESET_LABELS[album.sizePreset]} · {formatDay(album.updatedAt)}
+            사진 {photos.length}장 · {PRESET_LABELS[album.sizePreset]}
+            {album.binding !== 'none' && ` · ${BINDING_LABELS[album.binding]}`} · {formatDay(album.updatedAt)}
           </p>
         </div>
         <DropdownMenu>

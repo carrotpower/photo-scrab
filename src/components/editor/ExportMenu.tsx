@@ -12,6 +12,7 @@ import { metricsFor } from '@/lib/layout'
 import type { RenderPhoto } from '@/lib/pdf/render'
 import { exportAlbumPackage } from '@/lib/storage/albumPackage'
 import { selectPages, useEditorStore } from '@/state/editorStore'
+import { DUPLEX_HINT } from './BindingDialog'
 
 export const PDF_SAVED = 'PDF를 저장했어요'
 export const PDF_SHARED = 'PDF를 보냈어요'
@@ -75,6 +76,7 @@ function deliver(file: ReadyFile, share: boolean) {
 /** The "준비됐어요" dialog with 공유 / 저장. Mount once near the export buttons. */
 export function ShareReadyDialog() {
   const ready = useReadyFile((s) => s.ready)
+  const duplex = useEditorStore((s) => s.album?.binding === 'double')
   const setReady = useReadyFile((s) => s.setReady)
   const [sharing, setSharing] = useState(false)
   // Why the browser refused the share sheet, shown in its own dialog so it can be copied and reported.
@@ -132,6 +134,7 @@ export function ShareReadyDialog() {
                 {ready.kind === 'pdf'
                   ? '공유를 누르면 카톡, 프린터 앱, 파일에 저장 중에 고를 수 있어요.'
                   : '공유를 누르면 카톡 등으로 가족에게 보낼 수 있어요. 받는 쪽에서 앨범 가져오기로 열어요.'}
+                {ready.kind === 'pdf' && duplex && ` ${DUPLEX_HINT}`}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -196,7 +199,7 @@ export function SavePdfButton() {
         pages: selectPages(s),
         photos,
         fontBytes,
-        metrics: metricsFor(s.album.sizePreset),
+        metrics: metricsFor(s.album.sizePreset, s.album.binding),
       })
       deliver(
         {

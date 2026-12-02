@@ -1,4 +1,4 @@
-import { bodyHeight, bodyTop, contentWidth, type Box, type LayoutMetrics } from './metrics'
+import { bodyHeight, bodyTop, contentWidth, leftMargin, type Box, type LayoutMetrics } from './metrics'
 import type { Row } from './rows'
 
 export interface PlacedPhoto {
@@ -54,7 +54,7 @@ export function paginate(rows: Row[], m: LayoutMetrics): Page[] {
   return groups.map((group, index) => ({
     index,
     // Only the last of several pages hugs the top; a one-page album is filled like any other page.
-    photos: placeRows(group, groups.length > 1 && index === groups.length - 1, m),
+    photos: placeRows(group, groups.length > 1 && index === groups.length - 1, m, index),
   }))
 }
 
@@ -101,7 +101,7 @@ function growSideRows(rows: Row[], m: LayoutMetrics): Row[] {
   })
 }
 
-function placeRows(rows: Row[], isLastPage: boolean, m: LayoutMetrics): PlacedPhoto[] {
+function placeRows(rows: Row[], isLastPage: boolean, m: LayoutMetrics, pageIndex: number): PlacedPhoto[] {
   const bodyH = bodyHeight(m)
   const W = contentWidth(m)
   const group = growSideRows(rows, m)
@@ -130,7 +130,7 @@ function placeRows(rows: Row[], isLastPage: boolean, m: LayoutMetrics): PlacedPh
     if (i > 0) y += rowGap
     const photoY = y + m.dateH
     for (const p of row.photos) {
-      const x = m.margin + p.x
+      const x = leftMargin(m, pageIndex) + p.x
       const photo: Box = { x, y: photoY, w: p.w, h: row.photoH }
       const dateBox: Box = { x, y, w: p.w, h: m.dateH }
       if (row.wideComment) {

@@ -50,6 +50,18 @@ describe('editorStore', () => {
     expect((await getAlbum(a.id))!.sizePreset).toBe('small')
   })
 
+  it('setBinding relays out at once and persists', async () => {
+    const a = await createAlbum('t', 'normal')
+    await addPhotos(a.id, [imp('1', null)])
+    await useEditorStore.getState().load(a.id)
+    expect(selectPages(useEditorStore.getState())[0].photos[0].photo.x).toBeCloseTo(12, 6)
+    useEditorStore.getState().setBinding('double')
+    expect(useEditorStore.getState().album!.binding).toBe('double')
+    expect(selectPages(useEditorStore.getState())[0].photos[0].photo.x).toBeCloseTo(20, 6)
+    await settle()
+    expect((await getAlbum(a.id))!.binding).toBe('double')
+  })
+
   it('setTitle and updateComment are debounced but saved', async () => {
     const a = await createAlbum('t', 'normal')
     const [p1] = await addPhotos(a.id, [imp('1', null)])

@@ -1,4 +1,4 @@
-import { metricsFor, titleBox, type Box, type Page } from '@/lib/layout'
+import { metricsFor, titleBox, type Binding, type Box, type Page } from '@/lib/layout'
 import { COMMENT_INSET, COMMENT_PT, TITLE_PT } from '@/lib/text/typography'
 import { fitLines, fitSingleLine, type TextMeasurer } from '@/lib/text/measure'
 
@@ -39,10 +39,10 @@ export function fromDatetimeLocal(value: string): string | null {
 /** Rough character budget for the title while the font is still loading. */
 const FALLBACK_TITLE_CHARS = 34
 
-/** Would this title fit the title box on one line (shrinking down to 12pt)? */
-export function checkTitle(title: string, tm: TextMeasurer | null): CommentCheck {
+/** Would this title fit the title box on one line (shrinking down to 12pt)? The box is 8mm narrower with a binding gutter. */
+export function checkTitle(title: string, tm: TextMeasurer | null, binding: Binding = 'none'): CommentCheck {
   if (!tm) return { fits: title.length <= FALLBACK_TITLE_CHARS, sizePt: TITLE_PT.max, shrunk: false }
-  const box = titleBox(metricsFor('normal'))
+  const box = titleBox(metricsFor('normal', binding))
   const size = fitSingleLine(title, box.w, TITLE_PT.max, TITLE_PT.min, tm)
   if (size === null) return { fits: false, sizePt: TITLE_PT.min, shrunk: true }
   return { fits: true, sizePt: size, shrunk: size < TITLE_PT.max }

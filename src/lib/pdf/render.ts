@@ -1,6 +1,6 @@
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
 import { pdfLibFontkit } from './fontkitAdapter'
-import { pageNumberBox, titleBox, type Box, type LayoutMetrics, type Page } from '@/lib/layout'
+import { pageNumberAlign, pageNumberBox, titleBox, type Box, type LayoutMetrics, type Page } from '@/lib/layout'
 import { formatCaptured } from '@/lib/model/format'
 import { createMeasurer, fitLinesOrTruncate, fitSingleLine, truncateToWidth, type TextMeasurer } from '@/lib/text/measure'
 import { COMMENT_INSET, COMMENT_PT, DATE_PT, PAGE_NUMBER_PT, TITLE_PT } from '@/lib/text/typography'
@@ -46,8 +46,8 @@ export async function renderAlbumPdf(input: RenderInput): Promise<Uint8Array> {
   for (const layoutPage of pages) {
     const page = doc.addPage([mmToPt(m.pageW), mmToPt(m.pageH)])
     const ctx: Ctx = { page, font, tm, m }
-    drawTitle(ctx, title)
-    drawPageNumber(ctx, layoutPage.index + 1, pages.length)
+    drawTitle(ctx, title, layoutPage.index)
+    drawPageNumber(ctx, layoutPage.index, pages.length)
 
     for (const placed of layoutPage.photos) {
       const photo = photos.get(placed.id)
@@ -66,8 +66,8 @@ export async function renderAlbumPdf(input: RenderInput): Promise<Uint8Array> {
   return doc.save()
 }
 
-function drawTitle({ page, font, tm, m }: Ctx, title: string) {
-  const box = titleBox(m)
+function drawTitle({ page, font, tm, m }: Ctx, title: string, pageIndex: number) {
+  const box = titleBox(m, pageIndex)
   if (title.trim() === '') {
     drawRule(page, box.x, box.y + box.h - 1, box.w)
     return
@@ -78,13 +78,15 @@ function drawTitle({ page, font, tm, m }: Ctx, title: string) {
   page.drawText(text, { x: mmToPt(centredX(box, tm.widthMm(text, size))), y: pdfY(m.pageH, baselineY, 0), size, font, color: TEXT_COLOR })
 }
 
-function drawPageNumber({ page, font, tm, m }: Ctx, n: number, total: number) {
-  const box = pageNumberBox(m)
-  const text = `${n}/${total}`
+function drawPageNumber({ page, font, tm, m }: Ctx, pageIndex: number, total: number) {
+  const box = pageNumberBox(m, pageIndex)
+  const text = `${pageIndex + 1}/${total}`
   const w = tm.widthMm(text, PAGE_NUMBER_PT)
   const baselineY = box.y + box.h / 2 + capHeightMm(PAGE_NUMBER_PT) / 2
+  // On the outer edge: right-aligned normally, left-aligned on a double-sided even page whose gutter is on the right.
+  const x = pageNumberAlign(m, pageIndex) === 'left' ? box.x : box.x + box.w - w
   page.drawText(text, {
-    x: mmToPt(box.x + box.w - w),
+    x: mmToPt(x),
     y: pdfY(m.pageH, baselineY, 0),
     size: PAGE_NUMBER_PT,
     font,

@@ -221,3 +221,26 @@ describe('a page that holds a single photo (landscape)', () => {
     expect(lone.photo.h).toBeCloseTo(85 * 1.25, 3)
   })
 })
+
+describe('binding moves the photos with the gutter', () => {
+  it('double-sided: page 1 starts after the 20mm spine margin, page 2 starts at 12mm and ends 20mm before the edge', () => {
+    // 보통 landscapes: 2 per row, 2 rows per page → 4 per page; 8 photos = 2 pages
+    const pages = layoutAlbum(Array.from({ length: 8 }, (_, i) => ({ id: `l${i}`, aspect: 4 / 3 })), 'normal', 'double')
+    expect(pages).toHaveLength(2)
+    const first = pages[0].photos[0], last0 = pages[0].photos[1]
+    expect(first.photo.x).toBeCloseTo(20, 3)
+    expect(last0.photo.x + last0.photo.w).toBeCloseTo(210 - 12, 3)
+    const p2first = pages[1].photos[0], p2last = pages[1].photos[1]
+    expect(p2first.photo.x).toBeCloseTo(12, 3)
+    expect(p2last.photo.x + p2last.photo.w).toBeCloseTo(210 - 20, 3)
+    // rows are built for the 178mm content width
+    expect(last0.photo.x + last0.photo.w - first.photo.x).toBeCloseTo(178, 3)
+  })
+
+  it('a side comment keeps its width inside the narrower content area', () => {
+    const pages = layoutAlbum([{ id: 'p', aspect: 3 / 4 }], 'large', 'single')
+    const lone = pages[0].photos[0]
+    expect(lone.photo.x).toBeCloseTo(20, 3)
+    expect(lone.commentBox.x + lone.commentBox.w).toBeCloseTo(210 - 12, 3)
+  })
+})

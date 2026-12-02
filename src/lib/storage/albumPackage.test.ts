@@ -23,7 +23,7 @@ beforeEach(async () => {
 
 describe('album package', () => {
   it('round-trips an album with new ids and same content', async () => {
-    const a = await createAlbum('경주 여행', 'xlarge')
+    const a = await createAlbum('경주 여행', 'xlarge', 'double')
     const [p1, p2] = await addPhotos(a.id, [imp('1', '2026-11-14T09:00:00', 1), imp('2', null, 2)])
     await updatePhoto(p1.id, { comment: '첨성대 앞' })
     await updateAlbum(a.id, { photoOrder: [p2.id, p1.id], manuallyOrdered: true })
@@ -40,6 +40,7 @@ describe('album package', () => {
     expect(b.id).not.toBe(a.id)
     expect(b.title).toBe('경주 여행')
     expect(b.sizePreset).toBe('xlarge')
+    expect(b.binding).toBe('double')
     expect(b.manuallyOrdered).toBe(true)
     expect(b.photoOrder).toHaveLength(2)
     expect(b.photoOrder).not.toContain(p1.id)
@@ -77,5 +78,18 @@ describe('album package', () => {
     const bad = zipSync({ 'album.json': strToU8(JSON.stringify(json)) })
     await expect(importAlbumPackage(new Blob([bad]))).rejects.toThrow()
     expect(await listAlbums()).toEqual([])
+  })
+})
+
+describe('album package binding', () => {
+  it('a package written before the setting existed imports as none', async () => {
+    const json = {
+      schemaVersion: PACKAGE_SCHEMA_VERSION,
+      album: { title: 't', sizePreset: 'normal', photoOrder: [], manuallyOrdered: false },
+      photos: [],
+    }
+    const zip = zipSync({ 'album.json': strToU8(JSON.stringify(json)) })
+    const b = await importAlbumPackage(new Blob([zip]))
+    expect(b.binding).toBe('none')
   })
 })

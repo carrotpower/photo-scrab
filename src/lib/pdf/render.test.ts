@@ -30,6 +30,16 @@ describe('draw helpers', () => {
 })
 
 describe('renderAlbumPdf', () => {
+  it('renders a double-sided bound album: two pages, gutter alternating, nothing thrown', async () => {
+    const aspects = Array.from({ length: 8 }, (_, i) => ({ id: `l${i}`, aspect: 4 / 3 }))
+    const pages = layoutAlbum(aspects, 'normal', 'double')
+    expect(pages).toHaveLength(2)
+    const photos = new Map<string, RenderPhoto>(aspects.map(({ id }) => [id, { jpegBytes: landscape, capturedAt: null, comment: '' }]))
+    const bytes = await renderAlbumPdf({ title: '제본', pages, photos, fontBytes, metrics: metricsFor('normal', 'double') })
+    const doc = await PDFDocument.load(bytes)
+    expect(doc.getPageCount()).toBe(2)
+  })
+
   it('renders one A4 page per layout page with a subset font', async () => {
     const aspects = [
       { id: 'a', aspect: 4 / 3 },

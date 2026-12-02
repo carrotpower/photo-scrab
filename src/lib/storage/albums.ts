@@ -1,16 +1,17 @@
 import { orderAfterAdding, sortByTime } from '@/lib/model/ordering'
-import type { Album, ImportedPhoto, PhotoRecord, SizePreset } from '@/lib/model/types'
+import type { Album, Binding, ImportedPhoto, PhotoRecord, SizePreset } from '@/lib/model/types'
 import { db, fromStored, newId, nowIso, readPhotoBytes, toStored } from './db'
 
-type AlbumPatch = Partial<Pick<Album, 'title' | 'sizePreset' | 'photoOrder' | 'manuallyOrdered'>>
+type AlbumPatch = Partial<Pick<Album, 'title' | 'sizePreset' | 'binding' | 'photoOrder' | 'manuallyOrdered'>>
 type PhotoPatch = Partial<Pick<PhotoRecord, 'comment' | 'capturedAt'>>
 
-export async function createAlbum(title: string, sizePreset: SizePreset): Promise<Album> {
+export async function createAlbum(title: string, sizePreset: SizePreset, binding: Binding = 'none'): Promise<Album> {
   const now = nowIso()
   const album: Album = {
     id: newId(),
     title,
     sizePreset,
+    binding,
     photoOrder: [],
     manuallyOrdered: false,
     createdAt: now,
@@ -20,13 +21,19 @@ export async function createAlbum(title: string, sizePreset: SizePreset): Promis
   return album
 }
 
-/** All albums, most recently updated first. */
-export async function listAlbums(): Promise<Album[]> {
-  return db.albums.orderBy('updatedAt').reverse().toArray()
+/** Albums saved before a field existed come back with its default. */
+function withDefaults(a: Album): Album {
+  return { ...a, binding: a.binding ?? 'none' }
 }
 
-export function getAlbum(id: string): Promise<Album | undefined> {
-  return db.albums.get(id)
+/** All albums, most recently updated first. */
+export async function listAlbums(): Promise<Album[]> {
+  return (await db.albums.orderBy('updatedAt').reverse().toArray()).map(withDefaults)
+}
+
+export async function getAlbum(id: string): Promise<Album | undefined> {
+  const a = await db.albums.get(id)
+  return a && withDefaults(a)
 }
 
 export async function updateAlbum(id: string, patch: AlbumPatch): Promise<void> {

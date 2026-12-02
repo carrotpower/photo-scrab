@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { layoutAlbum, type Page, type PhotoAspect } from '@/lib/layout'
 import { importFiles, type ImportProgress, type ImportResult } from '@/lib/image/import'
-import type { Album, PhotoRecord, SizePreset } from '@/lib/model/types'
+import type { Album, Binding, PhotoRecord, SizePreset } from '@/lib/model/types'
 import {
   addPhotos,
   getAlbum,
@@ -21,6 +21,7 @@ export interface EditorState {
   unload(): void
   setTitle(title: string): void
   setPreset(p: SizePreset): void
+  setBinding(b: Binding): void
   reorder(fromIndex: number, toIndex: number): void
   updateComment(id: string, comment: string): void
   setCapturedAt(id: string, v: string | null): void
@@ -101,6 +102,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     void updateAlbum(album.id, { sizePreset })
   },
 
+  setBinding(binding) {
+    const album = get().album
+    if (!album) return
+    set({ album: { ...album, binding } })
+    void updateAlbum(album.id, { binding })
+  },
+
   reorder(fromIndex, toIndex) {
     const album = get().album
     if (!album || fromIndex === toIndex) return
@@ -161,13 +169,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 let pagesCache: { key: string; pages: Page[] } | null = null
 const NO_PAGES: Page[] = []
 
-/** Pages for the current album; memoised on photo order, aspects and preset (stable reference for selectors). */
+/** Pages for the current album; memoised on photo order, aspects, preset and binding (stable reference for selectors). */
 export function selectPages(s: EditorState): Page[] {
   if (!s.album) return NO_PAGES
   const aspects: PhotoAspect[] = s.photos.map((p) => ({ id: p.id, aspect: p.width / p.height }))
-  const key = `${s.album.sizePreset}|${aspects.map((a) => `${a.id}:${a.aspect.toFixed(4)}`).join(',')}`
+  const key = `${s.album.sizePreset}|${s.album.binding}|${aspects.map((a) => `${a.id}:${a.aspect.toFixed(4)}`).join(',')}`
   if (pagesCache && pagesCache.key === key) return pagesCache.pages
-  const pages = layoutAlbum(aspects, s.album.sizePreset)
+  const pages = layoutAlbum(aspects, s.album.sizePreset, s.album.binding)
   pagesCache = { key, pages }
   return pages
 }

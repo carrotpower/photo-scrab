@@ -1,5 +1,5 @@
 import { strToU8, strFromU8, unzipSync, zipSync, type Zippable } from 'fflate'
-import type { Album, PhotoRecord, SizePreset } from '@/lib/model/types'
+import type { Album, Binding, PhotoRecord, SizePreset } from '@/lib/model/types'
 import { db, fromStored, newId, nowIso, readPhotoBytes, toStored } from './db'
 
 export const PACKAGE_SCHEMA_VERSION = 1
@@ -16,11 +16,12 @@ interface PackagePhoto {
 
 interface PackageJson {
   schemaVersion: number
-  album: Pick<Album, 'title' | 'sizePreset' | 'photoOrder' | 'manuallyOrdered'>
+  album: Pick<Album, 'title' | 'sizePreset' | 'photoOrder' | 'manuallyOrdered'> & Partial<Pick<Album, 'binding'>>
   photos: PackagePhoto[]
 }
 
 const SIZE_PRESETS: SizePreset[] = ['normal', 'large', 'small', 'xlarge']
+const BINDINGS: Binding[] = ['none', 'single', 'double']
 
 /** One album as a zip: album.json + photos/<id>.jpg + thumbs/<id>.jpg. */
 export async function exportAlbumPackage(albumId: string): Promise<Blob> {
@@ -33,6 +34,7 @@ export async function exportAlbumPackage(albumId: string): Promise<Blob> {
     album: {
       title: album.title,
       sizePreset: album.sizePreset,
+      binding: album.binding ?? 'none',
       photoOrder: album.photoOrder,
       manuallyOrdered: album.manuallyOrdered,
     },
@@ -69,6 +71,7 @@ export async function importAlbumPackage(blob: Blob): Promise<Album> {
   }
   if (!json.album || !Array.isArray(json.photos)) throw new Error('album.json malformed')
   const sizePreset = SIZE_PRESETS.includes(json.album.sizePreset) ? json.album.sizePreset : 'normal'
+  const binding = json.album.binding && BINDINGS.includes(json.album.binding) ? json.album.binding : 'none'
 
   const idMap = new Map<string, string>()
   const records: PhotoRecord[] = []
@@ -104,6 +107,7 @@ export async function importAlbumPackage(blob: Blob): Promise<Album> {
     id: albumId,
     title: json.album.title ?? '',
     sizePreset,
+    binding,
     photoOrder,
     manuallyOrdered: Boolean(json.album.manuallyOrdered),
     createdAt: now,

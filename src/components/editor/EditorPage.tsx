@@ -15,6 +15,7 @@ import { loadMeasurer } from '@/lib/font'
 import { metricsFor } from '@/lib/layout'
 import type { TextMeasurer } from '@/lib/text/measure'
 import { selectPages, useEditorStore } from '@/state/editorStore'
+import { BindingDialog, BindingMenuItem } from './BindingDialog'
 import { EditorActions } from './EditorActions'
 import { ExportPackageItem, SavePdfButton, ShareReadyDialog } from './ExportMenu'
 import { PhotoEditDialog } from './PhotoEditDialog'
@@ -34,6 +35,7 @@ export function EditorPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // Photo whose ✕ was tapped in a strip; the confirm dialog takes it from here.
   const [removeId, setRemoveId] = useState<string | null>(null)
+  const [bindingOpen, setBindingOpen] = useState(false)
 
   useEffect(() => {
     if (id) void load(id)
@@ -82,7 +84,7 @@ export function EditorPage() {
   }
   if (!album) return null
 
-  const metrics = metricsFor(album.sizePreset)
+  const metrics = metricsFor(album.sizePreset, album.binding)
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -90,7 +92,7 @@ export function EditorPage() {
         title={album.title}
         onTitleChange={(next) => {
           // Same gate as comments: a title that would not fit the title box even at 12pt cannot grow further.
-          if (!checkTitle(next, measurer).fits && next.length > album.title.length) {
+          if (!checkTitle(next, measurer, album.binding).fits && next.length > album.title.length) {
             toast.warning(TITLE_FULL, { id: 'title-full' })
             return
           }
@@ -100,9 +102,17 @@ export function EditorPage() {
         onPresetChange={setPreset}
         actions={
           <>
-            <EditorActions extraItems={<ExportPackageItem />} />
+            <EditorActions
+              extraItems={
+                <>
+                  <BindingMenuItem onOpen={() => setBindingOpen(true)} />
+                  <ExportPackageItem />
+                </>
+              }
+            />
             <SavePdfButton />
             <ShareReadyDialog />
+            <BindingDialog open={bindingOpen} onOpenChange={setBindingOpen} />
           </>
         }
       />

@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { pageNumberBox, titleBox, type Box, type LayoutMetrics, type Page } from '@/lib/layout'
+import { gutterSide, pageNumberAlign, pageNumberBox, titleBox, type Box, type LayoutMetrics, type Page } from '@/lib/layout'
 import { formatCaptured } from '@/lib/model/format'
 import { underlineYs } from '@/lib/pdf/draw'
 import { COMMENT_INSET, COMMENT_PT, DATE_PT, PAGE_NUMBER_PT, TITLE_PT } from '@/lib/text/typography'
@@ -29,6 +29,7 @@ interface Props {
 const INK = '#222222'
 const MUTED = '#777777'
 const RULE = '#c8c8c8'
+const GUTTER_FILL = '#f1efe9'
 const RULE_W = 0.3 / PT_PER_MM // 0.3pt in mm
 const pt = (p: number) => p / PT_PER_MM // font-size in mm (viewBox units)
 
@@ -48,8 +49,11 @@ export const PageSvg = memo(function PageSvg({
   className = 'paper',
   overflowIds,
 }: Props) {
-  const tBox = titleBox(m)
-  const nBox = pageNumberBox(m)
+  const tBox = titleBox(m, page.index)
+  const nBox = pageNumberBox(m, page.index)
+  const numberAlign = pageNumberAlign(m, page.index)
+  const gutter = gutterSide(m, page.index)
+  const gutterCx = gutter === 'left' ? m.spineMargin / 2 : m.pageW - m.spineMargin / 2
   const titleSize = title.trim() === '' ? null : (measurer ? fitSingleLine(title, tBox.w, TITLE_PT.max, TITLE_PT.min, measurer) : TITLE_PT.max) ?? TITLE_PT.min
 
   return (
@@ -61,6 +65,23 @@ export const PageSvg = memo(function PageSvg({
       style={{ fontFamily: 'Pretendard, sans-serif' }}
     >
       <rect x={0} y={0} width={m.pageW} height={m.pageH} fill="#ffffff" />
+      {gutter && (
+        // Preview only: the spine margin, so it is obvious which edge gets bound. The PDF prints nothing here.
+        <g aria-label={`제본 여백 (${gutter === 'left' ? '왼쪽' : '오른쪽'})`}>
+          <rect x={gutter === 'left' ? 0 : m.pageW - m.spineMargin} y={0} width={m.spineMargin} height={m.pageH} fill={GUTTER_FILL} />
+          <text
+            x={gutterCx}
+            y={m.pageH / 2}
+            fontSize={pt(7)}
+            fill={MUTED}
+            textAnchor="middle"
+            dominantBaseline="central"
+            transform={`rotate(-90 ${gutterCx} ${m.pageH / 2})`}
+          >
+            제본
+          </text>
+        </g>
+      )}
 
       {titleSize === null ? (
         <line x1={tBox.x} y1={tBox.y + tBox.h - 1} x2={tBox.x + tBox.w} y2={tBox.y + tBox.h - 1} stroke={RULE} strokeWidth={RULE_W} />
@@ -69,7 +90,14 @@ export const PageSvg = memo(function PageSvg({
           {measurer ? truncateToWidth(title, tBox.w, titleSize, measurer) : title}
         </text>
       )}
-      <text x={nBox.x + nBox.w} y={nBox.y + nBox.h / 2} fontSize={pt(PAGE_NUMBER_PT)} fill={MUTED} textAnchor="end" dominantBaseline="central">
+      <text
+        x={numberAlign === 'left' ? nBox.x : nBox.x + nBox.w}
+        y={nBox.y + nBox.h / 2}
+        fontSize={pt(PAGE_NUMBER_PT)}
+        fill={MUTED}
+        textAnchor={numberAlign === 'left' ? 'start' : 'end'}
+        dominantBaseline="central"
+      >
         {page.index + 1}/{pageCount}
       </text>
 

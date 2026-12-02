@@ -1,11 +1,13 @@
-import type { SizePreset } from '@/lib/layout/metrics'
+import type { Binding, SizePreset } from '@/lib/layout/metrics'
 
-export type { SizePreset }
+export type { Binding, SizePreset }
 
 export interface Album {
   id: string
   title: string
   sizePreset: SizePreset
+  /** How the pages will be kept: clear file (no gutter), or bound after single-/double-sided printing. */
+  binding: Binding
   /** Photo ids in display order. */
   photoOrder: string[]
   /** True once the user has dragged photos; later additions then append instead of re-sorting. */

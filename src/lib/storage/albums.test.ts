@@ -126,3 +126,21 @@ describe('photo bytes on disk', () => {
     expect(back.printBlob.size).toBe(3)
   })
 })
+
+describe('binding setting', () => {
+  it('defaults to none and is stored when chosen', async () => {
+    const a = await createAlbum('t', 'normal')
+    expect(a.binding).toBe('none')
+    const b = await createAlbum('bound', 'normal', 'double')
+    expect((await getAlbum(b.id))!.binding).toBe('double')
+    await updateAlbum(a.id, { binding: 'single' })
+    expect((await getAlbum(a.id))!.binding).toBe('single')
+  })
+
+  it('an album saved before the setting existed reads as none', async () => {
+    const now = new Date().toISOString()
+    await db.albums.add({ id: 'old', title: '옛날', sizePreset: 'normal', photoOrder: [], manuallyOrdered: false, createdAt: now, updatedAt: now } as never)
+    expect((await getAlbum('old'))!.binding).toBe('none')
+    expect((await listAlbums())[0].binding).toBe('none')
+  })
+})

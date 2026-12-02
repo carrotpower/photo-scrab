@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { metricsFor, contentWidth, bodyHeight, bodyTop, titleBox, pageNumberBox } from './metrics'
+import { metricsFor, contentWidth, bodyHeight, bodyTop, titleBox, pageNumberBox, gutterSide, leftMargin, pageNumberAlign } from './metrics'
 
 describe('metricsFor', () => {
   it('normal preset derives spec dimensions', () => {
@@ -34,5 +34,50 @@ describe('metricsFor', () => {
     expect(metricsFor('normal').commentH).toBe(20) // 10mm 간격 밑줄 2개
     expect(contentWidth(metricsFor('large'))).toBe(186)
     expect(bodyHeight(metricsFor('small'))).toBe(249)
+  })
+})
+
+describe('binding (제본 여백)', () => {
+  it('none: no gutter, every page the same', () => {
+    const m = metricsFor('normal')
+    expect(m.binding).toBe('none')
+    expect(gutterSide(m, 0)).toBeNull()
+    expect(gutterSide(m, 1)).toBeNull()
+    expect(leftMargin(m, 1)).toBe(12)
+    expect(pageNumberAlign(m, 1)).toBe('right')
+  })
+
+  it('single-sided: a 20mm spine margin on the left of every page narrows the content to 178mm', () => {
+    const m = metricsFor('normal', 'single')
+    expect(m.spineMargin).toBe(20)
+    expect(contentWidth(m)).toBe(178)
+    expect(gutterSide(m, 0)).toBe('left')
+    expect(gutterSide(m, 1)).toBe('left')
+    expect(leftMargin(m, 0)).toBe(20)
+    expect(leftMargin(m, 1)).toBe(20)
+    // title still centred on the content, page number at the outer (right) edge
+    expect(titleBox(m, 0)).toEqual({ x: 40, y: 12, w: 138, h: 18 })
+    expect(pageNumberBox(m, 0)).toEqual({ x: 178, y: 12, w: 20, h: 18 })
+    expect(pageNumberAlign(m, 0)).toBe('right')
+  })
+
+  it('double-sided: the gutter alternates — left on odd pages (index 0, 2…), right on even pages', () => {
+    const m = metricsFor('small', 'double')
+    expect(contentWidth(m)).toBe(178)
+    expect(gutterSide(m, 0)).toBe('left')
+    expect(gutterSide(m, 1)).toBe('right')
+    expect(gutterSide(m, 2)).toBe('left')
+    expect(leftMargin(m, 0)).toBe(20)
+    expect(leftMargin(m, 1)).toBe(12)
+    expect(titleBox(m, 1)).toEqual({ x: 32, y: 12, w: 138, h: 18 })
+    // page number sits on the outer edge: left on an even page
+    expect(pageNumberBox(m, 1)).toEqual({ x: 12, y: 12, w: 20, h: 18 })
+    expect(pageNumberAlign(m, 1)).toBe('left')
+    expect(pageNumberBox(m, 0)).toEqual({ x: 178, y: 12, w: 20, h: 18 })
+  })
+
+  it('bodyTop and bodyHeight do not change with binding', () => {
+    expect(bodyTop(metricsFor('normal', 'double'))).toBe(36)
+    expect(bodyHeight(metricsFor('normal', 'double'))).toBe(249)
   })
 })

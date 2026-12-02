@@ -4,6 +4,14 @@
  */
 export type SizePreset = 'normal' | 'large' | 'small' | 'xlarge'
 
+/**
+ * How the printed pages will be kept. 'none' = clear-file sleeves, uniform 12mm margins.
+ * 'single' = bound after single-sided printing: a 20mm spine margin on the left of every page.
+ * 'double' = bound after double-sided printing: the gutter alternates, left on odd pages
+ * (page 1, 3, …: index 0, 2, …) and right on even pages, so it is always at the spine.
+ */
+export type Binding = 'none' | 'single' | 'double'
+
 export interface Box {
   x: number
   y: number
@@ -15,6 +23,9 @@ export interface LayoutMetrics {
   pageW: 210
   pageH: 297
   margin: 12
+  binding: Binding
+  /** Margin on the spine side when the album is bound (replaces the 12mm there); print shops ask for 15–20mm. */
+  spineMargin: 20
   titleH: 18
   titleGap: 6
   /** Target photo height of a row; the preset changes only this. */
@@ -79,11 +90,13 @@ const MAX_STRETCH: Record<SizePreset, number> = {
 }
 const SINGLE_PENALTY: Record<SizePreset, number> = { small: 0.4, normal: 0.18, large: 0.18, xlarge: 0.18 }
 
-export function metricsFor(preset: SizePreset): LayoutMetrics {
+export function metricsFor(preset: SizePreset, binding: Binding = 'none'): LayoutMetrics {
   return {
     pageW: 210,
     pageH: 297,
     margin: 12,
+    binding,
+    spineMargin: 20,
     titleH: 18,
     titleGap: 6,
     baseRowH: BASE_ROW_H[preset],
@@ -108,8 +121,31 @@ export function metricsFor(preset: SizePreset): LayoutMetrics {
   }
 }
 
+/** How much wider the spine margin is than the ordinary one (0 without binding). */
+export function gutterWidth(m: LayoutMetrics): number {
+  return m.binding === 'none' ? 0 : m.spineMargin - m.margin
+}
+
+/** Width available to photos: the same on every page, so rows never depend on which page they land on. */
 export function contentWidth(m: LayoutMetrics): number {
-  return m.pageW - 2 * m.margin
+  return m.pageW - 2 * m.margin - gutterWidth(m)
+}
+
+/** Which edge of this page (0-based index) carries the binding gutter, if any. */
+export function gutterSide(m: LayoutMetrics, pageIndex: number): 'left' | 'right' | null {
+  if (m.binding === 'none') return null
+  if (m.binding === 'single') return 'left'
+  return pageIndex % 2 === 0 ? 'left' : 'right'
+}
+
+/** Where the content starts on this page: the spine margin when the gutter is on the left, else the ordinary margin. */
+export function leftMargin(m: LayoutMetrics, pageIndex: number): number {
+  return gutterSide(m, pageIndex) === 'left' ? m.spineMargin : m.margin
+}
+
+/** The page number sits on the outer edge, away from the spine. */
+export function pageNumberAlign(m: LayoutMetrics, pageIndex: number): 'left' | 'right' {
+  return gutterSide(m, pageIndex) === 'right' ? 'left' : 'right'
 }
 
 export function bodyTop(m: LayoutMetrics): number {
@@ -122,11 +158,13 @@ export function bodyHeight(m: LayoutMetrics): number {
 
 const PAGE_NUMBER_W = 20
 
-/** Centred on the page: the page-number width is kept free on both sides so the title sits exactly mid-page. */
-export function titleBox(m: LayoutMetrics): Box {
-  return { x: m.margin + PAGE_NUMBER_W, y: m.margin, w: contentWidth(m) - 2 * PAGE_NUMBER_W, h: m.titleH }
+/** Centred on the content area: the page-number width is kept free on both sides so the title sits exactly mid-content. */
+export function titleBox(m: LayoutMetrics, pageIndex = 0): Box {
+  return { x: leftMargin(m, pageIndex) + PAGE_NUMBER_W, y: m.margin, w: contentWidth(m) - 2 * PAGE_NUMBER_W, h: m.titleH }
 }
 
-export function pageNumberBox(m: LayoutMetrics): Box {
-  return { x: m.pageW - m.margin - PAGE_NUMBER_W, y: m.margin, w: PAGE_NUMBER_W, h: m.titleH }
+export function pageNumberBox(m: LayoutMetrics, pageIndex = 0): Box {
+  const left = leftMargin(m, pageIndex)
+  const x = pageNumberAlign(m, pageIndex) === 'left' ? left : left + contentWidth(m) - PAGE_NUMBER_W
+  return { x, y: m.margin, w: PAGE_NUMBER_W, h: m.titleH }
 }

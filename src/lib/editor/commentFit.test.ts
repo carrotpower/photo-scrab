@@ -58,6 +58,12 @@ describe('checkTitle', () => {
     expect(checkTitle('가'.repeat(40), tm).fits).toBe(false)
   })
 
+  it('with a binding gutter the title box is 8mm narrower, so a title that just fits may no longer fit', () => {
+    // 12pt '가' is 3.66mm: 146mm fits 39 glyphs, 138mm fits 37
+    expect(checkTitle('가'.repeat(38), tm).fits).toBe(true)
+    expect(checkTitle('가'.repeat(38), tm, 'double').fits).toBe(false)
+  })
+
   it('without a measurer, accepts up to a coarse length', () => {
     expect(checkTitle('가'.repeat(34), null).fits).toBe(true)
     expect(checkTitle('가'.repeat(35), null).fits).toBe(false)
