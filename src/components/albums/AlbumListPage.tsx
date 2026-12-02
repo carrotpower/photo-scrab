@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { FolderInputIcon, PlusIcon } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { CircleHelpIcon, FolderInputIcon, PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -64,7 +64,12 @@ export function AlbumListPage() {
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">포토스크랩</h1>
-          <p className="mt-1 text-sm text-muted-foreground">사진 묶음을 넣으면 A4 앨범이 돼요. 인쇄해서 클리어파일에 끼우세요.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            사진 묶음을 넣으면 A4 앨범이 돼요. 인쇄해서 클리어파일에 끼우거나 제본하세요.{' '}
+            <Link to="/help" className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-foreground">
+              <CircleHelpIcon className="size-3.5" /> 사용법
+            </Link>
+          </p>
         </div>
         <div className="flex gap-2">
           <input
@@ -123,6 +128,10 @@ export function AlbumListPage() {
       </AlertDialog>
 
       <p className="mt-16 text-center text-xs text-muted-foreground">
+        <Link to="/help" className="underline underline-offset-2 hover:text-foreground">
+          사용법
+        </Link>
+        <span className="mx-2">·</span>
         버전 {formatBuildTime(__BUILD_TIME__)}
         <button
           type="button"

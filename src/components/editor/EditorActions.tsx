@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { ClockArrowDownIcon, ImagePlusIcon, MoreVerticalIcon } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { CircleHelpIcon, ClockArrowDownIcon, ImagePlusIcon, MoreVerticalIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -86,6 +87,10 @@ export function EditorActions({ extraItems }: Props) {
           </DropdownMenuItem>
           {extraItems && <DropdownMenuSeparator />}
           {extraItems}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem nativeButton={false} render={<Link to="/help" />}>
+            <CircleHelpIcon /> 사용법
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
