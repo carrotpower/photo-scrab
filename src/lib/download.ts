@@ -70,3 +70,50 @@ export async function shareOrDownload(
   download(blob, filename)
   return 'fallback'
 }
+
+/**
+ * Samsung Internet answers canShare({files}) with true and then rejects share()
+ * with "NotAllowedError: Permission denied" (seen on SamsungBrowser/31), so its
+ * viewers go straight to a download instead of a sheet that never opens.
+ */
+export function shareBlockedByBrowser(userAgent: string): boolean {
+  return /SamsungBrowser\//.test(userAgent)
+}
+
+const SHARE_UNSUPPORTED_KEY = 'photo-scrab:share-unsupported'
+
+interface KeyValueStorage {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+}
+
+function defaultStorage(): KeyValueStorage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage
+  } catch {
+    return null
+  }
+}
+
+/** After a browser refuses the share sheet once, remember it so later exports download directly. */
+export function rememberShareUnsupported(storage: KeyValueStorage | null = defaultStorage()): void {
+  try {
+    storage?.setItem(SHARE_UNSUPPORTED_KEY, '1')
+  } catch {
+    // storage unavailable (private mode, quota): nothing to remember
+  }
+}
+
+export function isShareRememberedUnsupported(storage: KeyValueStorage | null = defaultStorage()): boolean {
+  try {
+    return storage?.getItem(SHARE_UNSUPPORTED_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+/** Share sheet worth offering here: the browser can share this file type and has not refused before. */
+export function shareAvailable(mimeType: string): boolean {
+  if (typeof navigator === 'undefined') return false
+  return canShareFiles(mimeType) && !shareBlockedByBrowser(navigator.userAgent) && !isShareRememberedUnsupported()
+}

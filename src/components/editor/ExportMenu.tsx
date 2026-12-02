@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Progress, ProgressIndicator, ProgressTrack } from '@/components/ui/progress'
-import { canShareFiles, downloadBlob, exportFileName, shareOrDownload } from '@/lib/download'
+import { canShareFiles, downloadBlob, exportFileName, rememberShareUnsupported, shareAvailable, shareOrDownload } from '@/lib/download'
 import { loadFontBytes } from '@/lib/font'
 import { metricsFor } from '@/lib/layout'
 import type { RenderPhoto } from '@/lib/pdf/render'
@@ -17,10 +17,6 @@ export const PDF_SAVED = 'PDF를 저장했어요'
 export const PDF_SHARED = 'PDF를 보냈어요'
 export const PACKAGE_SAVED = '앨범 파일을 저장했어요'
 export const PACKAGE_SHARED = '앨범 파일을 보냈어요'
-
-/** Phones with a share sheet get "공유" wording and the sheet; everything else downloads. */
-const PDF_SHARE = canShareFiles('application/pdf')
-const ZIP_SHARE = canShareFiles('application/zip')
 
 /** A finished file waiting for the viewer to tap 공유 or 저장. */
 interface ReadyFile {
@@ -36,10 +32,27 @@ interface ReadyFile {
  * this dialog. Kept in a store because the menu item that starts an export unmounts
  * when the menu closes.
  */
-const useReadyFile = create<{ ready: ReadyFile | null; setReady: (r: ReadyFile | null) => void }>((set) => ({
+const useReadyFile = create<{
+  ready: ReadyFile | null
+  setReady: (r: ReadyFile | null) => void
+  /** Flipped once this browser refuses the sheet, so the buttons turn into plain 저장 right away. */
+  unsupported: boolean
+  markUnsupported: () => void
+}>((set) => ({
   ready: null,
   setReady: (ready) => set({ ready }),
+  unsupported: false,
+  markUnsupported: () => set({ unsupported: true }),
 }))
+
+/** Phones with a working share sheet get "공유" wording and the sheet; everything else downloads. */
+function useShare(mimeType: string): boolean {
+  const unsupported = useReadyFile((s) => s.unsupported)
+  return !unsupported && shareAvailable(mimeType)
+}
+
+/** Where a downloaded file ends up on a phone whose browser cannot share it. */
+const DOWNLOAD_HINT = '브라우저의 다운로드 목록에서 열거나 보낼 수 있어요'
 
 function savedMessage(kind: ReadyFile['kind']) {
   return kind === 'pdf' ? PDF_SAVED : PACKAGE_SAVED
@@ -54,7 +67,8 @@ function deliver(file: ReadyFile, share: boolean) {
     useReadyFile.getState().setReady(file)
   } else {
     downloadBlob(file.blob, file.filename)
-    toast.success(savedMessage(file.kind))
+    // A phone that could share but refuses gets told where the file went.
+    toast.success(savedMessage(file.kind), canShareFiles(file.blob.type) ? { description: DOWNLOAD_HINT } : undefined)
   }
 }
 
@@ -80,6 +94,8 @@ export function ShareReadyDialog() {
       })
       if (outcome === 'cancelled') return // the sheet was closed: keep the dialog so they can retry or save
       if (outcome === 'fallback') {
+        rememberShareUnsupported()
+        useReadyFile.getState().markUnsupported()
         setFailure(`${reason}\n\n${navigator.userAgent}`)
       } else {
         toast.success(outcome === 'shared' ? sharedMessage(ready.kind) : savedMessage(ready.kind))
@@ -134,7 +150,10 @@ export function ShareReadyDialog() {
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>공유 창을 열지 못해 파일로 저장했어요</DialogTitle>
-            <DialogDescription>이 브라우저가 공유를 거부한 이유예요. 복사해서 보내 주시면 원인을 찾을 수 있어요.</DialogDescription>
+            <DialogDescription>
+              이 브라우저는 파일 공유를 지원하지 않는 것 같아요. 다음부터는 바로 저장하고, 파일은 브라우저의 다운로드 목록에서 열 수 있어요. 아래 문구를 복사해서
+              보내 주시면 원인을 더 살펴볼 수 있어요.
+            </DialogDescription>
           </DialogHeader>
           <pre className="max-h-48 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap break-all select-text">{failure}</pre>
           <DialogFooter>
@@ -155,6 +174,7 @@ export function ShareReadyDialog() {
 export function SavePdfButton() {
   const photoCount = useEditorStore((s) => s.photos.length)
   const [busy, setBusy] = useState(false)
+  const pdfShare = useShare('application/pdf')
 
   const save = async () => {
     const s = useEditorStore.getState()
@@ -185,7 +205,7 @@ export function SavePdfButton() {
           title: s.album.title || '앨범',
           kind: 'pdf',
         },
-        PDF_SHARE,
+        pdfShare,
       )
     } catch (err) {
       console.error(err)
@@ -198,7 +218,7 @@ export function SavePdfButton() {
   return (
     <>
       <Button size="sm" onClick={save} disabled={photoCount === 0 || busy}>
-        {PDF_SHARE ? <Share2Icon data-icon="inline-start" /> : <FileDownIcon data-icon="inline-start" />} {PDF_SHARE ? 'PDF 공유' : 'PDF 저장'}
+        {pdfShare ? <Share2Icon data-icon="inline-start" /> : <FileDownIcon data-icon="inline-start" />} {pdfShare ? 'PDF 공유' : 'PDF 저장'}
       </Button>
       <Dialog open={busy}>
         <DialogContent showCloseButton={false} className="sm:max-w-xs">
@@ -217,6 +237,7 @@ export function SavePdfButton() {
 
 /** Menu item: export this album as a .album.zip package (shared on phones, downloaded elsewhere). */
 export function ExportPackageItem() {
+  const zipShare = useShare('application/zip')
   const onClick = async () => {
     const s = useEditorStore.getState()
     if (!s.album) return
@@ -224,7 +245,7 @@ export function ExportPackageItem() {
       const blob = await exportAlbumPackage(s.album.id)
       deliver(
         { blob, filename: exportFileName(s.album.title, 'album.zip'), title: s.album.title || '앨범', kind: 'package' },
-        ZIP_SHARE,
+        zipShare,
       )
     } catch (err) {
       console.error(err)
@@ -233,7 +254,7 @@ export function ExportPackageItem() {
   }
   return (
     <DropdownMenuItem onClick={onClick}>
-      <PackageIcon /> {ZIP_SHARE ? '앨범 파일 보내기' : '앨범 파일로 내보내기'}
+      <PackageIcon /> {zipShare ? '앨범 파일 보내기' : '앨범 파일로 내보내기'}
     </DropdownMenuItem>
   )
 }

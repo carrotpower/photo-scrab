@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { canShareFiles, exportFileName, shareOrDownload } from './download'
+import { canShareFiles, exportFileName, isShareRememberedUnsupported, rememberShareUnsupported, shareBlockedByBrowser, shareOrDownload } from './download'
 
 describe('exportFileName', () => {
   it('uses the title with the extension', () => {
@@ -71,5 +71,29 @@ describe('shareOrDownload', () => {
   it('canShareFiles asks the browser about a file of that type', () => {
     expect(canShareFiles('application/pdf', { canShare: (d) => d?.files?.[0]?.type === 'application/pdf', share: vi.fn() })).toBe(true)
     expect(canShareFiles('application/pdf', {})).toBe(false)
+  })
+})
+
+describe('share availability', () => {
+  const samsung = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/31.0 Chrome/148.0.0.0 Mobile Safari/537.36'
+  const chrome = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36'
+
+  it('knows Samsung Internet refuses file sharing even though canShare says yes', () => {
+    expect(shareBlockedByBrowser(samsung)).toBe(true)
+    expect(shareBlockedByBrowser(chrome)).toBe(false)
+  })
+
+  it('remembers a refusal on this device so the next export downloads directly', () => {
+    const store = new Map<string, string>()
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) }
+    expect(isShareRememberedUnsupported(storage)).toBe(false)
+    rememberShareUnsupported(storage)
+    expect(isShareRememberedUnsupported(storage)).toBe(true)
+  })
+
+  it('treats unusable storage as "not remembered"', () => {
+    const broken = { getItem: () => { throw new Error('private mode') }, setItem: () => { throw new Error('private mode') } }
+    expect(isShareRememberedUnsupported(broken)).toBe(false)
+    expect(() => rememberShareUnsupported(broken)).not.toThrow()
   })
 })
