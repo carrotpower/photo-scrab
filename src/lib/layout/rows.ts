@@ -42,6 +42,7 @@ interface Candidate {
 export function breakIntoRows(photos: PhotoAspect[], m: LayoutMetrics): Row[] {
   const n = photos.length
   if (n === 0) return []
+  if (m.pairByPosition) return pairRows(photos, m)
 
   const best: number[] = new Array(n + 1).fill(Number.POSITIVE_INFINITY)
   const choice: (Candidate | null)[] = new Array(n + 1).fill(null)
@@ -67,6 +68,20 @@ export function breakIntoRows(photos: PhotoAspect[], m: LayoutMetrics): Row[] {
   const rows: Row[] = []
   for (let end = n; end > 0; end = from[end]) rows.push(choice[end]!.row)
   return rows.reverse()
+}
+
+/**
+ * 크게: two photos to a page, paired by position. Two portraits share one justified row;
+ * every other photo gets a row of its own with a side comment (see LayoutMetrics.pairByPosition).
+ */
+function pairRows(photos: PhotoAspect[], m: LayoutMetrics): Row[] {
+  const rows: Row[] = []
+  for (let i = 0; i < photos.length; i += 2) {
+    const pair = photos.slice(i, i + 2)
+    if (pair.length === 2 && pair.every((p) => p.aspect < 1)) rows.push(buildRow(pair, false, m).row)
+    else for (const p of pair) rows.push(buildRow([p], false, m).row)
+  }
+  return rows
 }
 
 /** Landscape (or square) and portrait side by side. */

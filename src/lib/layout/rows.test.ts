@@ -125,13 +125,32 @@ describe('breakIntoRows', () => {
       }
     })
 
-    it('large: portraits also go one per row with a side comment (a pair would strand the row before it on a page of its own)', () => {
+    it('large: photos are paired by position; a pair of portraits shares one justified row', () => {
       const rows = breakIntoRows(ph(3, P), metricsFor('large'))
-      expect(rows.map((r) => r.photos.length)).toEqual([1, 1, 1])
-      for (const r of rows) {
-        expect(r.photoH).toBeCloseTo(85 * 1.25, 3)
-        expect(r.wideComment).toBe(true)
-      }
+      expect(rows.map((r) => r.photos.length)).toEqual([2, 1])
+      expect(rows[0].photoH).toBeCloseTo((186 - 5) / (2 * P), 3) // 120.7mm, 91mm wide each
+      expect(rows[0].wideComment).toBe(false)
+      expect(rows[1].wideComment).toBe(true)
+    })
+
+    it('large: a pair of portraits is justified even when it ends the album', () => {
+      const rows = breakIntoRows(ph(2, P), metricsFor('large'))
+      expect(rows.map((r) => r.photos.length)).toEqual([2])
+      expect(rows[0].width).toBeCloseTo(186, 3)
+    })
+
+    it('large: the pairing follows position, so portrait, portrait, landscape, portrait → [2], [1], [1]', () => {
+      const rows = breakIntoRows([{ id: 'a', aspect: P }, { id: 'b', aspect: P }, { id: 'c', aspect: L }, { id: 'd', aspect: P }], metricsFor('large'))
+      expect(rows.map((r) => r.photos.map((p) => p.id))).toEqual([['a', 'b'], ['c'], ['d']])
+    })
+
+    it('large: landscape, portrait, portrait → the two portraits are in different pairs and stand alone', () => {
+      const rows = breakIntoRows([{ id: 'a', aspect: L }, { id: 'b', aspect: P }, { id: 'c', aspect: P }], metricsFor('large'))
+      expect(rows.map((r) => r.photos.map((p) => p.id))).toEqual([['a'], ['b'], ['c']])
+    })
+
+    it('large: two landscapes never share a row', () => {
+      expect(breakIntoRows(ph(2, L), metricsFor('large')).map((r) => r.photos.length)).toEqual([1, 1])
     })
 
     it('normal: landscapes go two per row', () => {

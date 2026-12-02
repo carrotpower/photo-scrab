@@ -161,13 +161,21 @@ describe('a page made only of side-comment rows', () => {
     expect(pages[1].photos[0].photo.h).toBeCloseTo(249 - 8 - 6 - 85 * 1.25, 3) // and so does the one above
   })
 
-  it('large: two portraits stack, side comments, sharing the leftover height equally (≈90×120 each)', () => {
+  it('large: two portraits sit side by side (91×121, comments below) on a page of their own', () => {
     const pages = layoutAlbum([{ id: 'a', aspect: 3 / 4 }, { id: 'b', aspect: 3 / 4 }], 'large')
     expect(pages).toHaveLength(1)
-    for (const p of pages[0].photos) {
-      expect(p.sideComment).toBe(true)
-      expect(p.photo.h).toBeCloseTo((249 - 8 - 6) / 2, 3) // 117.5
-    }
+    const [a, b] = pages[0].photos
+    expect(a.photo.y).toBeCloseTo(b.photo.y, 3)
+    expect(a.photo.h).toBeCloseTo((186 - 5) / 1.5, 3)
+    expect(a.sideComment).toBe(false)
+    expect(b.photo.x).toBeGreaterThan(a.photo.x + a.photo.w)
+  })
+
+  it('large: portrait, portrait, landscape, portrait → a side-by-side page, then a stacked page', () => {
+    const pages = layoutAlbum([{ id: 'a', aspect: 3 / 4 }, { id: 'b', aspect: 3 / 4 }, { id: 'c', aspect: 4 / 3 }, { id: 'd', aspect: 3 / 4 }], 'large')
+    expect(pages.map((pg) => pg.photos.map((p) => p.id))).toEqual([['a', 'b'], ['c', 'd']])
+    expect(pages[1].photos[1].sideComment).toBe(true)
+    expect(pages[1].photos[1].photo.h).toBeCloseTo(249 - 8 - 6 - 85 * 1.25, 3)
   })
 
   it('growth never exceeds 1.6× base height even with room to spare', () => {

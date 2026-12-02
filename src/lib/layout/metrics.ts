@@ -28,9 +28,12 @@ export interface LayoutMetrics {
   sideCommentMaxLines: 8
   rowGap: 6
   photoGap: 5
-  /** Most photos one row may hold; 크게 and 아주 크게 put every photo in its own row (크게: two rows to a page, each
-   *  with a side comment; a pair of portraits was 145mm tall, needed a page of its own and stranded the row before it). */
+  /** Most photos one row may hold; 크게 stops at 2 (a pair of portraits), 아주 크게 at 1. */
   maxPerRow: number
+  /** 크게: photos are paired by position (1·2, 3·4, …), two to a page, instead of the row DP. A pair of
+   *  portraits shares one justified row (91×121 each, comments below); any other pair stacks as two
+   *  side-comment rows. Pairing by position is what keeps a landscape from being stranded alone on a page. */
+  pairByPosition: boolean
   /** Most photos a row may hold when it mixes landscape and portrait: 보통 2 (a portrait beside a landscape and
    *  another portrait came out 47mm wide), 크게 1 (each stands alone with a side comment, two to a page). */
   maxMixedPerRow: number
@@ -56,7 +59,7 @@ export interface LayoutMetrics {
 // so each preset is tuned so its base height lands on a different count per row.
 // xlarge: 150 is above any width-justified pair, so every photo stands alone (one per page).
 const BASE_ROW_H: Record<SizePreset, number> = { normal: 65, large: 85, small: 44, xlarge: 150 }
-const MAX_PER_ROW: Record<SizePreset, number> = { small: 3, normal: 3, large: 1, xlarge: 1 }
+const MAX_PER_ROW: Record<SizePreset, number> = { small: 3, normal: 3, large: 2, xlarge: 1 }
 const MAX_MIXED_PER_ROW: Record<SizePreset, number> = { small: 3, normal: 2, large: 1, xlarge: 1 }
 
 export function metricsFor(preset: SizePreset): LayoutMetrics {
@@ -75,6 +78,7 @@ export function metricsFor(preset: SizePreset): LayoutMetrics {
     rowGap: 6,
     photoGap: 5,
     maxPerRow: MAX_PER_ROW[preset],
+    pairByPosition: preset === 'large',
     maxMixedPerRow: MAX_MIXED_PER_ROW[preset],
     maxStretch: 1.25,
     lonePageStretch: 1.6,
