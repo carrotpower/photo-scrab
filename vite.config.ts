@@ -7,11 +7,15 @@ import { VitePWA } from 'vite-plugin-pwa'
 // https://vite.dev/config/
 export default defineConfig({
   base: process.env.VITE_BASE ?? '/',
+  // Shown on the home screen so a viewer can tell which build their phone is running.
+  define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      // src/lib/pwa.ts registers the worker itself so it can show the "새 버전" prompt.
+      injectRegister: null,
       includeAssets: ['icons/icon.svg', 'fonts/*.woff2', 'fonts/*.ttf'],
       manifest: {
         name: '포토스크랩',

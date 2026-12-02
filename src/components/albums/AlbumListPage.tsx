@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/common/EmptyState'
+import { formatBuildTime } from '@/lib/version'
 import { AlbumCard, UNTITLED } from './AlbumCard'
 import { NewAlbumDialog } from './NewAlbumDialog'
 import type { Album } from '@/lib/model/types'
@@ -119,6 +120,8 @@ export function AlbumListPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <p className="mt-16 text-center text-xs text-muted-foreground">버전 {formatBuildTime(__BUILD_TIME__)}</p>
     </main>
   )
 }

@@ -69,9 +69,20 @@ export function ShareReadyDialog() {
     setSharing(true)
     try {
       // Called directly from the tap so the browser still counts it as a user gesture.
-      const outcome = await shareOrDownload(ready.blob, ready.filename, ready.title)
+      let reason = ''
+      const outcome = await shareOrDownload(ready.blob, ready.filename, ready.title, {
+        onShareError: (err) => {
+          console.error(err)
+          reason = err instanceof Error ? `${err.name}: ${err.message}` : String(err)
+        },
+      })
       if (outcome === 'cancelled') return // the sheet was closed: keep the dialog so they can retry or save
-      toast.success(outcome === 'shared' ? sharedMessage(ready.kind) : savedMessage(ready.kind))
+      if (outcome === 'fallback') {
+        // The browser refused the sheet; say why so the reason can be reported.
+        toast.warning('공유 창을 열지 못해 파일로 저장했어요', { description: reason, duration: 15_000 })
+      } else {
+        toast.success(outcome === 'shared' ? sharedMessage(ready.kind) : savedMessage(ready.kind))
+      }
       setReady(null)
     } finally {
       setSharing(false)

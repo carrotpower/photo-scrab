@@ -41,8 +41,15 @@ describe('shareOrDownload', () => {
   it('downloads when the browser cannot share files', async () => {
     const download = vi.fn()
     expect(await shareOrDownload(blob, '앨범.pdf', '앨범', { nav: {}, download })).toBe('downloaded')
-    expect(await shareOrDownload(blob, '앨범.pdf', '앨범', { nav: { canShare: () => false, share: vi.fn() }, download })).toBe('downloaded')
-    expect(download).toHaveBeenCalledTimes(2)
+    expect(download).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports a browser that has a share sheet but refuses this file', async () => {
+    const download = vi.fn()
+    const onShareError = vi.fn()
+    expect(await shareOrDownload(blob, '앨범.pdf', '앨범', { nav: { canShare: () => false, share: vi.fn() }, download, onShareError })).toBe('fallback')
+    expect(download).toHaveBeenCalledTimes(1)
+    expect(onShareError).toHaveBeenCalledWith(expect.objectContaining({ name: 'CanShareFalse' }))
   })
 
   it('reports a cancelled share sheet without downloading', async () => {
@@ -52,11 +59,13 @@ describe('shareOrDownload', () => {
     expect(download).not.toHaveBeenCalled()
   })
 
-  it('falls back to a download when sharing fails for another reason', async () => {
+  it('falls back to a download when sharing fails for another reason, and says why', async () => {
     const share = vi.fn(async () => { throw new DOMException('no gesture', 'NotAllowedError') })
     const download = vi.fn()
-    expect(await shareOrDownload(blob, '앨범.pdf', '앨범', { nav: { canShare: () => true, share }, download })).toBe('downloaded')
+    const onShareError = vi.fn()
+    expect(await shareOrDownload(blob, '앨범.pdf', '앨범', { nav: { canShare: () => true, share }, download, onShareError })).toBe('fallback')
     expect(download).toHaveBeenCalledTimes(1)
+    expect(onShareError).toHaveBeenCalledWith(expect.objectContaining({ name: 'NotAllowedError' }))
   })
 
   it('canShareFiles asks the browser about a file of that type', () => {

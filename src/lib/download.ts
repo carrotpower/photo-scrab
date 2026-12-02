@@ -26,7 +26,8 @@ export interface ShareNavigator {
   share?: (data?: ShareData) => Promise<void>
 }
 
-export type ShareOutcome = 'shared' | 'downloaded' | 'cancelled'
+/** 'downloaded': no share sheet here. 'fallback': there is one, but it refused; `onShareError` says why. */
+export type ShareOutcome = 'shared' | 'downloaded' | 'cancelled' | 'fallback'
 
 /** True when this browser can hand a file of this type to its share sheet (phones, mostly). */
 export function canShareFiles(mimeType: string, nav: ShareNavigator = navigator): boolean {
@@ -44,19 +45,28 @@ export async function shareOrDownload(
   blob: Blob,
   filename: string,
   title: string,
-  deps: { nav?: ShareNavigator; download?: (blob: Blob, filename: string) => void } = {},
+  deps: { nav?: ShareNavigator; download?: (blob: Blob, filename: string) => void; onShareError?: (err: unknown) => void } = {},
 ): Promise<ShareOutcome> {
   const nav = deps.nav ?? navigator
   const download = deps.download ?? downloadBlob
   const file = new File([blob], filename, { type: blob.type })
-  if (typeof nav.canShare === 'function' && typeof nav.share === 'function' && nav.canShare({ files: [file] })) {
+  if (typeof nav.canShare !== 'function' || typeof nav.share !== 'function') {
+    download(blob, filename)
+    return 'downloaded'
+  }
+  let error: unknown
+  if (!nav.canShare({ files: [file] })) {
+    error = new DOMException(`${file.type}, ${Math.round(file.size / 1024)}KB`, 'CanShareFalse')
+  } else {
     try {
       await nav.share({ files: [file], title })
       return 'shared'
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return 'cancelled'
+      error = err
     }
   }
+  deps.onShareError?.(error)
   download(blob, filename)
-  return 'downloaded'
+  return 'fallback'
 }
