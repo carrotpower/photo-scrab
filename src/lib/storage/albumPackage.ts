@@ -1,5 +1,5 @@
 import { strToU8, strFromU8, unzipSync, zipSync, type Zippable } from 'fflate'
-import type { Album, Binding, PhotoRecord, SizePreset } from '@/lib/model/types'
+import { DEFAULT_COVER, type Album, type Binding, type CoverSettings, type PhotoRecord, type SizePreset } from '@/lib/model/types'
 import { db, fromStored, newId, nowIso, readPhotoBytes, toStored } from './db'
 
 export const PACKAGE_SCHEMA_VERSION = 1
@@ -16,12 +16,22 @@ interface PackagePhoto {
 
 interface PackageJson {
   schemaVersion: number
-  album: Pick<Album, 'title' | 'sizePreset' | 'photoOrder' | 'manuallyOrdered'> & Partial<Pick<Album, 'binding'>>
+  album: Pick<Album, 'title' | 'sizePreset' | 'photoOrder' | 'manuallyOrdered'> & Partial<Pick<Album, 'binding' | 'cover'>>
   photos: PackagePhoto[]
 }
 
 const SIZE_PRESETS: SizePreset[] = ['normal', 'large', 'small', 'xlarge']
 const BINDINGS: Binding[] = ['none', 'single', 'double']
+
+/** Cover settings from a package, with the cover photo mapped to its new id; anything odd falls back to the default. */
+function readCover(raw: Partial<CoverSettings> | undefined, idMap: Map<string, string>): CoverSettings {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_COVER }
+  return {
+    photoId: typeof raw.photoId === 'string' ? (idMap.get(raw.photoId) ?? null) : null,
+    period: typeof raw.period === 'string' ? raw.period : null,
+    line: typeof raw.line === 'string' ? raw.line : '',
+  }
+}
 
 /** One album as a zip: album.json + photos/<id>.jpg + thumbs/<id>.jpg. */
 export async function exportAlbumPackage(albumId: string): Promise<Blob> {
@@ -35,6 +45,7 @@ export async function exportAlbumPackage(albumId: string): Promise<Blob> {
       title: album.title,
       sizePreset: album.sizePreset,
       binding: album.binding ?? 'none',
+      cover: album.cover ?? DEFAULT_COVER,
       photoOrder: album.photoOrder,
       manuallyOrdered: album.manuallyOrdered,
     },
@@ -101,6 +112,7 @@ export async function importAlbumPackage(blob: Blob): Promise<Album> {
     return id ? [id] : []
   })
   for (const r of records) if (!photoOrder.includes(r.id)) photoOrder.push(r.id)
+  const cover = readCover(json.album.cover, idMap)
 
   const now = nowIso()
   const album: Album = {
@@ -108,6 +120,7 @@ export async function importAlbumPackage(blob: Blob): Promise<Album> {
     title: json.album.title ?? '',
     sizePreset,
     binding,
+    cover,
     photoOrder,
     manuallyOrdered: Boolean(json.album.manuallyOrdered),
     createdAt: now,

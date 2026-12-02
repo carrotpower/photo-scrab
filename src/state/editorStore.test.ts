@@ -62,6 +62,19 @@ describe('editorStore', () => {
     expect((await getAlbum(a.id))!.binding).toBe('double')
   })
 
+  it('setCover merges a change, persists it, and forgets a cover photo that is removed', async () => {
+    const a = await createAlbum('t', 'normal')
+    const [p] = await addPhotos(a.id, [imp('1', null)])
+    await useEditorStore.getState().load(a.id)
+    useEditorStore.getState().setCover({ photoId: p.id })
+    useEditorStore.getState().setCover({ line: '서연이' })
+    expect(useEditorStore.getState().album!.cover).toEqual({ photoId: p.id, period: null, line: '서연이' })
+    await settle()
+    expect((await getAlbum(a.id))!.cover.line).toBe('서연이')
+    await useEditorStore.getState().removePhoto(p.id)
+    expect(useEditorStore.getState().album!.cover.photoId).toBeNull()
+  })
+
   it('setTitle and updateComment are debounced but saved', async () => {
     const a = await createAlbum('t', 'normal')
     const [p1] = await addPhotos(a.id, [imp('1', null)])

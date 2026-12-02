@@ -1,8 +1,8 @@
 import { orderAfterAdding, sortByTime } from '@/lib/model/ordering'
-import type { Album, Binding, ImportedPhoto, PhotoRecord, SizePreset } from '@/lib/model/types'
+import { DEFAULT_COVER, type Album, type Binding, type ImportedPhoto, type PhotoRecord, type SizePreset } from '@/lib/model/types'
 import { db, fromStored, newId, nowIso, readPhotoBytes, toStored } from './db'
 
-type AlbumPatch = Partial<Pick<Album, 'title' | 'sizePreset' | 'binding' | 'photoOrder' | 'manuallyOrdered'>>
+type AlbumPatch = Partial<Pick<Album, 'title' | 'sizePreset' | 'binding' | 'cover' | 'photoOrder' | 'manuallyOrdered'>>
 type PhotoPatch = Partial<Pick<PhotoRecord, 'comment' | 'capturedAt'>>
 
 export async function createAlbum(title: string, sizePreset: SizePreset, binding: Binding = 'none'): Promise<Album> {
@@ -12,6 +12,7 @@ export async function createAlbum(title: string, sizePreset: SizePreset, binding
     title,
     sizePreset,
     binding,
+    cover: { ...DEFAULT_COVER },
     photoOrder: [],
     manuallyOrdered: false,
     createdAt: now,
@@ -23,7 +24,7 @@ export async function createAlbum(title: string, sizePreset: SizePreset, binding
 
 /** Albums saved before a field existed come back with its default. */
 function withDefaults(a: Album): Album {
-  return { ...a, binding: a.binding ?? 'none' }
+  return { ...a, binding: a.binding ?? 'none', cover: a.cover ?? { ...DEFAULT_COVER } }
 }
 
 /** All albums, most recently updated first. */
@@ -104,8 +105,11 @@ export async function removePhoto(albumId: string, photoId: string): Promise<voi
     const album = await db.albums.get(albumId)
     await db.photos.delete(photoId)
     if (album) {
+      const cover = album.cover ?? DEFAULT_COVER
       await db.albums.update(albumId, {
         photoOrder: album.photoOrder.filter((id) => id !== photoId),
+        // a removed photo cannot stay the cover photo
+        cover: cover.photoId === photoId ? { ...cover, photoId: null } : cover,
         updatedAt: nowIso(),
       })
     }

@@ -47,7 +47,7 @@ const useReadyFile = create<{
 }))
 
 /** Phones with a working share sheet get "공유" wording and the sheet; everything else downloads. */
-function useShare(mimeType: string): boolean {
+export function useShare(mimeType: string): boolean {
   const unsupported = useReadyFile((s) => s.unsupported)
   return !unsupported && shareAvailable(mimeType)
 }
@@ -63,7 +63,7 @@ function sharedMessage(kind: ReadyFile['kind']) {
 }
 
 /** Hand a finished file over: straight to a download, or parked in the dialog on share-capable browsers. */
-function deliver(file: ReadyFile, share: boolean) {
+export function deliver(file: ReadyFile, share: boolean) {
   if (share) {
     useReadyFile.getState().setReady(file)
   } else {

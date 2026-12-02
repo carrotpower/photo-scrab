@@ -16,6 +16,7 @@ import { metricsFor } from '@/lib/layout'
 import type { TextMeasurer } from '@/lib/text/measure'
 import { selectPages, useEditorStore } from '@/state/editorStore'
 import { BindingDialog, BindingMenuItem } from './BindingDialog'
+import { CoverDialog, CoverMenuItem } from './CoverDialog'
 import { EditorActions } from './EditorActions'
 import { ExportPackageItem, SavePdfButton, ShareReadyDialog } from './ExportMenu'
 import { PhotoEditDialog } from './PhotoEditDialog'
@@ -36,6 +37,7 @@ export function EditorPage() {
   // Photo whose ✕ was tapped in a strip; the confirm dialog takes it from here.
   const [removeId, setRemoveId] = useState<string | null>(null)
   const [bindingOpen, setBindingOpen] = useState(false)
+  const [coverOpen, setCoverOpen] = useState(false)
 
   useEffect(() => {
     if (id) void load(id)
@@ -106,6 +108,7 @@ export function EditorPage() {
               extraItems={
                 <>
                   <BindingMenuItem onOpen={() => setBindingOpen(true)} />
+                  <CoverMenuItem onOpen={() => setCoverOpen(true)} />
                   <ExportPackageItem />
                 </>
               }
@@ -113,6 +116,7 @@ export function EditorPage() {
             <SavePdfButton />
             <ShareReadyDialog />
             <BindingDialog open={bindingOpen} onOpenChange={setBindingOpen} />
+            <CoverDialog open={coverOpen} onOpenChange={setCoverOpen} measurer={measurer} />
           </>
         }
       />

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { layoutAlbum, type Page, type PhotoAspect } from '@/lib/layout'
 import { importFiles, type ImportProgress, type ImportResult } from '@/lib/image/import'
-import type { Album, Binding, PhotoRecord, SizePreset } from '@/lib/model/types'
+import type { Album, Binding, CoverSettings, PhotoRecord, SizePreset } from '@/lib/model/types'
 import {
   addPhotos,
   getAlbum,
@@ -22,6 +22,8 @@ export interface EditorState {
   setTitle(title: string): void
   setPreset(p: SizePreset): void
   setBinding(b: Binding): void
+  /** Merge a change into the cover settings (saved after a short pause, like the title). */
+  setCover(patch: Partial<CoverSettings>): void
   reorder(fromIndex: number, toIndex: number): void
   updateComment(id: string, comment: string): void
   setCapturedAt(id: string, v: string | null): void
@@ -109,6 +111,14 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     void updateAlbum(album.id, { binding })
   },
 
+  setCover(patch) {
+    const album = get().album
+    if (!album) return
+    const cover = { ...album.cover, ...patch }
+    set({ album: { ...album, cover } })
+    debounce(`cover:${album.id}`, () => void updateAlbum(album.id, { cover }))
+  },
+
   reorder(fromIndex, toIndex) {
     const album = get().album
     if (!album || fromIndex === toIndex) return
@@ -136,7 +146,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const thumbUrls = { ...get().thumbUrls }
     if (canObjectUrl && thumbUrls[id]) URL.revokeObjectURL(thumbUrls[id])
     delete thumbUrls[id]
-    set({ album: { ...album, photoOrder }, photos: get().photos.filter((p) => p.id !== id), thumbUrls })
+    const cover = album.cover.photoId === id ? { ...album.cover, photoId: null } : album.cover
+    set({ album: { ...album, photoOrder, cover }, photos: get().photos.filter((p) => p.id !== id), thumbUrls })
     await removePhotoRecord(album.id, id)
   },
 

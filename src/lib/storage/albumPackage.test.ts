@@ -26,7 +26,7 @@ describe('album package', () => {
     const a = await createAlbum('경주 여행', 'xlarge', 'double')
     const [p1, p2] = await addPhotos(a.id, [imp('1', '2026-11-14T09:00:00', 1), imp('2', null, 2)])
     await updatePhoto(p1.id, { comment: '첨성대 앞' })
-    await updateAlbum(a.id, { photoOrder: [p2.id, p1.id], manuallyOrdered: true })
+    await updateAlbum(a.id, { photoOrder: [p2.id, p1.id], manuallyOrdered: true, cover: { photoId: p1.id, period: null, line: '서연이' } })
 
     const zip = await exportAlbumPackage(a.id)
     expect(zip.type).toBe('application/zip')
@@ -47,6 +47,8 @@ describe('album package', () => {
 
     const photos = await getPhotos(b.id)
     expect(photos.map((p) => p.originalName)).toEqual(['2', '1'])
+    // the cover photo follows the photo's new id
+    expect(b.cover).toEqual({ photoId: photos[1].id, period: null, line: '서연이' })
     expect(photos[1].comment).toBe('첨성대 앞')
     expect(photos[1].capturedAt).toBe('2026-11-14T09:00:00')
     expect(photos[0].capturedAt).toBeNull()
@@ -91,5 +93,6 @@ describe('album package binding', () => {
     const zip = zipSync({ 'album.json': strToU8(JSON.stringify(json)) })
     const b = await importAlbumPackage(new Blob([zip]))
     expect(b.binding).toBe('none')
+    expect(b.cover).toEqual({ photoId: null, period: null, line: '' })
   })
 })

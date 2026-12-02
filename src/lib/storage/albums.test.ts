@@ -144,3 +144,23 @@ describe('binding setting', () => {
     expect((await listAlbums())[0].binding).toBe('none')
   })
 })
+
+describe('cover settings', () => {
+  it('default to no photo, automatic period and an empty line; an old record reads the same', async () => {
+    const a = await createAlbum('t', 'normal')
+    expect(a.cover).toEqual({ photoId: null, period: null, line: '' })
+    const now = new Date().toISOString()
+    await db.albums.add({ id: 'old', title: '옛날', sizePreset: 'normal', photoOrder: [], manuallyOrdered: false, createdAt: now, updatedAt: now } as never)
+    expect((await getAlbum('old'))!.cover).toEqual({ photoId: null, period: null, line: '' })
+  })
+
+  it('are saved by updateAlbum, and removing the cover photo clears the choice', async () => {
+    const a = await createAlbum('t', 'normal')
+    const [p] = await addPhotos(a.id, [imp('1', null)])
+    await updateAlbum(a.id, { cover: { photoId: p.id, period: '2026년 11월', line: '서연이' } })
+    expect((await getAlbum(a.id))!.cover).toEqual({ photoId: p.id, period: '2026년 11월', line: '서연이' })
+    await removePhoto(a.id, p.id)
+    expect((await getAlbum(a.id))!.cover.photoId).toBeNull()
+    expect((await getAlbum(a.id))!.cover.line).toBe('서연이')
+  })
+})
